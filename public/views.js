@@ -675,6 +675,34 @@ export function checkin(s) {
     trackerRows(s.habits.filter((h) => h.rule), s.day) + '</div></div>';
 }
 
+const heroPhotos = Array.from({ length: 18 }, (_, i) =>
+  "/carousel/" + String(i + 1).padStart(2, "0") + ".jpg",
+);
+
+function heroCarousel() {
+  return (
+    '<div class="hero-carousel-slot" aria-hidden="true">' +
+    '<div class="hero-carousel" data-hero-carousel>' +
+    heroPhotos
+      .map((src, i) => {
+        const loading = i < 6 || i >= heroPhotos.length - 3 ? "eager" : "lazy";
+        return (
+          '<figure class="hero-slide" data-slide="' +
+          i +
+          '">' +
+          '<img src="' +
+          src +
+          '" alt="" width="120" height="150" decoding="async" draggable="false" loading="' +
+          loading +
+          '">' +
+          "</figure>"
+        );
+      })
+      .join("") +
+    "</div></div>"
+  );
+}
+
 export function dashboard(s) {
   const active = s.habits.filter((h) => h.rule);
   const done = active.filter(complete).length;
@@ -721,7 +749,7 @@ export function dashboard(s) {
     "</div>";
 
   return (
-    '<section class="hero view-enter" data-crystal-slot><div class="hero-copy"><div class="hero-kicker">' +
+    '<section class="hero view-enter"><div class="hero-copy"><div class="hero-kicker">' +
     fmt(s.day) +
     " · BHAP Growth Tracker</div><h1>Shalom, " +
     esc(s.person) +
@@ -733,7 +761,9 @@ export function dashboard(s) {
     nextKind +
     '">' +
     (remaining > 0 ? "Log Today" : "See Together") +
-    ' →</button></div><div class="hero-date-slot">' +
+    " →</button></div>" +
+    heroCarousel() +
+    '<div class="hero-date-slot">' +
     dateNav(s) +
     "</div></section>" +
     kpis +

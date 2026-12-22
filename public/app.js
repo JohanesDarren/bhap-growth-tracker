@@ -8,6 +8,7 @@ import {
   bindReveals,
   bindGuideHotspots,
   bindLoginCrew,
+  bindHeroCarousel,
 } from "./motion.js";
 import {
   labels,
@@ -81,6 +82,7 @@ function render() {
   if (!state) {
     app.innerHTML = login(signup);
     mountSceneForView(app);
+    bindHeroCarousel(app);
     bindLoginCrew(app);
     return;
   }
@@ -166,6 +168,7 @@ function render() {
   const dock = app.querySelector(".ig-dock");
   requestAnimationFrame(() => syncDockIndicator(dock));
   mountSceneForView(app);
+  bindHeroCarousel(app);
   animateNumbers(app);
   bindTilt(app);
   bindReveals(app);

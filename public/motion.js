@@ -635,3 +635,60 @@ export function bindLoginCrew(root) {
     cleanups.forEach((fn) => fn());
   };
 }
+
+let activeCarouselStop = null;
+let heroCarouselIndex = 0;
+
+/**
+ * Auto-swiping Teams/Gallery depth deck for the Dashboard hero.
+ * Strictly non-interactive: no pointer, drag, swipe, click, or wheel listeners.
+ */
+export function bindHeroCarousel(root) {
+  if (activeCarouselStop) {
+    activeCarouselStop();
+    activeCarouselStop = null;
+  }
+  const deck = root?.querySelector?.("[data-hero-carousel]");
+  if (!deck) return;
+  const slides = Array.from(deck.querySelectorAll(".hero-slide"));
+  const total = slides.length;
+  if (!total) return;
+
+  heroCarouselIndex = heroCarouselIndex % total;
+
+  const applyPositions = () => {
+    const slots = [
+      { offset: -2, cls: "is-prev-2" },
+      { offset: -1, cls: "is-prev" },
+      { offset: 0, cls: "is-active" },
+      { offset: 1, cls: "is-next" },
+      { offset: 2, cls: "is-next-2" },
+      { offset: 3, cls: "is-exit-right" },
+    ];
+    const map = new Map();
+    for (const s of slots) {
+      map.set((heroCarouselIndex + s.offset + total) % total, s.cls);
+    }
+    for (let i = 0; i < total; i++) {
+      const el = slides[i];
+      const nextCls = map.get(i) || "is-hidden";
+      el.className = "hero-slide " + nextCls;
+    }
+    // Preload upcoming slides silently ahead of transition
+    for (let step = 1; step <= 4; step++) {
+      const img = slides[(heroCarouselIndex + step) % total]?.querySelector("img");
+      if (img && img.loading === "lazy") img.loading = "eager";
+    }
+  };
+
+  applyPositions();
+  if (total < 2 || reduced()) return;
+
+  const id = setInterval(() => {
+    heroCarouselIndex = (heroCarouselIndex + 1) % total;
+    applyPositions();
+  }, 2900);
+
+  activeCarouselStop = () => clearInterval(id);
+}
+
