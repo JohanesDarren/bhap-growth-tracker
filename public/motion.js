@@ -637,10 +637,11 @@ export function bindLoginCrew(root) {
 }
 
 let activeCarouselStop = null;
-let heroCarouselIndex = 0;
+let heroLineScroll = 0;
 
 /**
- * Auto-swiping elongated Teams/Gallery spotlight ribbon for the Dashboard hero.
+ * Continuous auto-drifting clothesline gallery for the Dashboard hero.
+ * Pins stay locked onto the sagging twine curve while prints gently sway.
  * Strictly non-interactive: no pointer, drag, swipe, click, or wheel listeners.
  */
 export function bindHeroCarousel(root) {
@@ -648,51 +649,155 @@ export function bindHeroCarousel(root) {
     activeCarouselStop();
     activeCarouselStop = null;
   }
-  const deck = root?.querySelector?.("[data-hero-carousel]");
-  if (!deck) return;
-  const slides = Array.from(deck.querySelectorAll(".hero-slide"));
-  const total = slides.length;
-  if (!total) return;
+  const slot = root?.querySelector?.(".hero-carousel-slot");
+  const track = root?.querySelector?.("[data-hero-carousel]");
+  if (!slot || !track) return;
 
-  heroCarouselIndex = heroCarouselIndex % total;
+  const items = Array.from(track.querySelectorAll(".hero-hang"));
+  if (!items.length) return;
 
-  const applyPositions = () => {
-    const slots = [
-      { offset: -4, cls: "is-exit-left" },
-      { offset: -3, cls: "is-edge-left" },
-      { offset: -2, cls: "is-far-left" },
-      { offset: -1, cls: "is-near-left" },
-      { offset: 0, cls: "is-active" },
-      { offset: 1, cls: "is-near-right" },
-      { offset: 2, cls: "is-far-right" },
-      { offset: 3, cls: "is-edge-right" },
-      { offset: 4, cls: "is-enter-right" },
-    ];
-    const map = new Map();
-    for (const s of slots) {
-      map.set((heroCarouselIndex + s.offset + total) % total, s.cls);
+  const twineSvg = slot.querySelector("[data-hero-twine]");
+  const twineLine = slot.querySelector("[data-twine-line]");
+  const twineShadow = slot.querySelector("[data-twine-shadow]");
+
+  let slotW = 0;
+  let slotH = 0;
+  let y0 = 14;
+  let cy = 34;
+  let gap = 22;
+  let speed = 32; // px per second
+  let totalSpan = 0;
+  let metas = [];
+
+  const measure = () => {
+    slotW = Math.max(240, slot.clientWidth);
+    slotH = Math.max(150, slot.clientHeight);
+    const isPhone = slotW < 460;
+    const isTablet = slotW < 700;
+    y0 = isPhone ? 12 : 14;
+    cy = isPhone ? 28 : isTablet ? 32 : 34;
+    gap = isPhone ? 18 : isTablet ? 20 : 24;
+    speed = isPhone ? 24 : 30;
+
+    if (twineSvg && twineLine && twineShadow) {
+      twineSvg.setAttribute("viewBox", `0 0 ${slotW} 56`);
+      const d = `M 0,${y0} Q ${(slotW / 2).toFixed(1)},${cy} ${slotW},${y0}`;
+      twineLine.setAttribute("d", d);
+      twineShadow.setAttribute("d", `M 0,${y0 + 2.5} Q ${(slotW / 2).toFixed(1)},${cy + 2.5} ${slotW},${y0 + 2.5}`);
     }
-    for (let i = 0; i < total; i++) {
-      const el = slides[i];
-      const nextCls = map.get(i) || "is-hidden";
-      el.className = "hero-slide " + nextCls;
-    }
-    // Preload upcoming slides silently ahead of entering the ribbon
-    for (let step = 1; step <= 6; step++) {
-      const img = slides[(heroCarouselIndex + step) % total]?.querySelector("img");
-      if (img && img.loading === "lazy") img.loading = "eager";
+
+    // Reserve exact vertical budget inside slot so no photo ever clips or exits the welcome card
+    const maxRopeY = 0.5 * y0 + 0.5 * cy; // quadratic bezier midpoint at t=0.5
+    const safeBottomPad = isPhone ? 10 : 12;
+    const pinToPrint = isPhone ? 8 : 9;
+    const printFrameVert = isPhone ? 12 : 14; // top + bottom polaroid edge
+    const swaySafety = 6;
+    const maxImgH = Math.max(76, Math.floor(slotH - maxRopeY - pinToPrint - printFrameVert - swaySafety - safeBottomPad));
+
+    let cursor = 0;
+    metas = items.map((el, i) => {
+      const ratio = Number(el.dataset.ratio) || 0.75;
+      const baseTilt = Number(el.dataset.tilt) || 0;
+      const imgEl = el.querySelector("img");
+      let imgH = maxImgH;
+      if (ratio >= 1.5) imgH = Math.round(maxImgH * 0.78);
+      else if (ratio >= 1.15) imgH = Math.round(maxImgH * 0.87);
+      else if (ratio < 0.6) imgH = Math.round(maxImgH * 0.96);
+      const imgW = Math.round(imgH * ratio);
+      const frameW = imgW + (isPhone ? 8 : 10);
+      if (imgEl) {
+        imgEl.style.width = `${imgW}px`;
+        imgEl.style.height = `${imgH}px`;
+      }
+      el.style.width = `${frameW}px`;
+      const meta = {
+        el,
+        baseX: cursor,
+        w: frameW,
+        half: frameW / 2,
+        tilt: baseTilt,
+        phase: i * 1.17,
+        freq: 0.78 + (i % 5) * 0.08,
+      };
+      cursor += frameW + gap;
+      return meta;
+    });
+    totalSpan = Math.max(cursor, slotW + 100);
+    heroLineScroll = ((heroLineScroll % totalSpan) + totalSpan) % totalSpan;
+  };
+
+  const ropeY = (t) => {
+    const u = Math.max(0, Math.min(1, t));
+    const inv = 1 - u;
+    return inv * inv * y0 + 2 * inv * u * cy + u * u * y0;
+  };
+
+  const ropeSlopeDeg = (t) => {
+    const u = Math.max(0, Math.min(1, t));
+    const dy = 2 * (1 - 2 * u) * (cy - y0);
+    return (Math.atan2(dy, slotW) * 180) / Math.PI;
+  };
+
+  const paint = (timeSec) => {
+    const offscreenMargin = 220;
+    const isReduced = reduced();
+    for (let i = 0; i < metas.length; i++) {
+      const m = metas[i];
+      let x = m.baseX - heroLineScroll;
+      x = ((x % totalSpan) + totalSpan) % totalSpan;
+      // Keep wrap point cleanly outside the visible viewport on either edge
+      if (x > totalSpan - offscreenMargin) x -= totalSpan;
+      const centerX = x + m.half;
+      const visible = centerX > -m.w - 40 && centerX < slotW + m.w + 40;
+      if (!visible) {
+        if (m.el.style.visibility !== "hidden") m.el.style.visibility = "hidden";
+        continue;
+      }
+      if (m.el.style.visibility !== "visible") m.el.style.visibility = "visible";
+      const t = centerX / slotW;
+      const y = ropeY(t);
+      const slope = ropeSlopeDeg(t) * 0.55;
+      const sway = isReduced ? 0 : Math.sin(timeSec * m.freq + m.phase) * 2.1;
+      const rot = m.tilt + slope + sway;
+      m.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg)`;
     }
   };
 
-  applyPositions();
-  if (total < 2 || reduced()) return;
+  measure();
+  paint(0);
 
-  const id = setInterval(() => {
-    heroCarouselIndex = (heroCarouselIndex + 1) % total;
-    applyPositions();
-  }, 2700);
+  let raf = 0;
+  let last = performance.now();
+  const isReduced = reduced();
 
-  activeCarouselStop = () => clearInterval(id);
+  const tick = (now) => {
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    last = now;
+    if (!isReduced) {
+      heroLineScroll = (heroLineScroll + speed * dt) % totalSpan;
+      paint(now / 1000);
+      raf = requestAnimationFrame(tick);
+    }
+  };
+
+  if (!isReduced) {
+    raf = requestAnimationFrame(tick);
+  }
+
+  let ro = null;
+  if (typeof ResizeObserver !== "undefined") {
+    ro = new ResizeObserver(() => {
+      measure();
+      paint(performance.now() / 1000);
+    });
+    ro.observe(slot);
+  }
+
+  activeCarouselStop = () => {
+    if (raf) cancelAnimationFrame(raf);
+    if (ro) ro.disconnect();
+  };
 }
+
 
 

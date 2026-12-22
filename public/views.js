@@ -675,26 +675,70 @@ export function checkin(s) {
     trackerRows(s.habits.filter((h) => h.rule), s.day) + '</div></div>';
 }
 
-const heroPhotos = Array.from({ length: 18 }, (_, i) =>
-  "/carousel/" + String(i + 1).padStart(2, "0") + ".jpg",
-);
+const heroPhotos = [
+  { src: "/carousel/01.jpg", w: 570, h: 760, kind: "portrait" },
+  { src: "/carousel/04.jpg", w: 760, h: 428, kind: "wide" },
+  { src: "/carousel/02.jpg", w: 570, h: 760, kind: "portrait" },
+  { src: "/carousel/05.jpg", w: 760, h: 570, kind: "landscape" },
+  { src: "/carousel/03.jpg", w: 570, h: 760, kind: "portrait" },
+  { src: "/carousel/06.jpg", w: 428, h: 760, kind: "tall" },
+  { src: "/carousel/07.jpg", w: 760, h: 570, kind: "landscape" },
+  { src: "/carousel/08.jpg", w: 570, h: 760, kind: "portrait" },
+  { src: "/carousel/09.jpg", w: 570, h: 760, kind: "portrait" },
+  { src: "/carousel/10.jpg", w: 760, h: 570, kind: "landscape" },
+  { src: "/carousel/11.jpg", w: 570, h: 760, kind: "portrait" },
+  { src: "/carousel/12.jpg", w: 570, h: 760, kind: "portrait" },
+  { src: "/carousel/13.jpg", w: 570, h: 760, kind: "portrait" },
+  { src: "/carousel/14.jpg", w: 570, h: 760, kind: "portrait" },
+  { src: "/carousel/15.jpg", w: 323, h: 760, kind: "tall" },
+  { src: "/carousel/16.jpg", w: 570, h: 760, kind: "portrait" },
+  { src: "/carousel/17.jpg", w: 570, h: 760, kind: "portrait" },
+  { src: "/carousel/18.jpg", w: 570, h: 760, kind: "portrait" },
+];
+
+const heroTilts = [-2.8, 2.1, -1.6, 3.0, -2.2, 1.5, -3.1, 2.4, -1.8, 2.7, -2.4, 1.9, -2.9, 2.3, -1.4, 2.6, -2.1, 1.7];
+
+const clothespinSvg =
+  '<svg class="hero-pin" viewBox="0 0 18 32" width="14" height="25" aria-hidden="true" focusable="false">' +
+  '<rect x="4" y="1" width="10" height="30" rx="2.5" fill="#d9b082" stroke="rgba(78,48,22,0.58)" stroke-width="0.9"/>' +
+  '<rect x="6" y="1.6" width="3" height="28.8" rx="1.2" fill="#f3d8b4" opacity="0.72"/>' +
+  '<rect x="11.2" y="1.6" width="2.2" height="28.8" rx="1" fill="#ab7a4b" opacity="0.55"/>' +
+  '<line x1="9" y1="1.5" x2="9" y2="30.5" stroke="rgba(96,58,26,0.48)" stroke-width="0.8"/>' +
+  '<rect x="3" y="12.5" width="12" height="3.2" rx="1.2" fill="#b7bec8" stroke="rgba(48,54,64,0.55)" stroke-width="0.7"/>' +
+  '<rect x="4.5" y="13.2" width="9" height="1" rx="0.5" fill="rgba(255,255,255,0.65)"/>' +
+  "</svg>";
 
 function heroCarousel() {
   return (
     '<div class="hero-carousel-slot" aria-hidden="true">' +
+    '<svg class="hero-twine" data-hero-twine viewBox="0 0 800 56" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
+    '<path class="hero-twine-shadow" data-twine-shadow d="M 0,14 Q 400,36 800,14"/>' +
+    '<path class="hero-twine-line" data-twine-line d="M 0,14 Q 400,36 800,14"/>' +
+    "</svg>" +
     '<div class="hero-carousel" data-hero-carousel>' +
     heroPhotos
-      .map((src, i) => {
-        const loading = i < 9 || i >= heroPhotos.length - 5 ? "eager" : "lazy";
+      .map((p, i) => {
+        const tilt = heroTilts[i % heroTilts.length];
         return (
-          '<figure class="hero-slide" data-slide="' +
+          '<figure class="hero-hang is-' +
+          p.kind +
+          '" data-hang="' +
           i +
+          '" data-ratio="' +
+          (p.w / p.h).toFixed(4) +
+          '" data-tilt="' +
+          tilt +
           '">' +
+          clothespinSvg +
+          '<div class="hero-print">' +
           '<img src="' +
-          src +
-          '" alt="" width="200" height="172" decoding="async" draggable="false" loading="' +
-          loading +
-          '">' +
+          p.src +
+          '" alt="" width="' +
+          p.w +
+          '" height="' +
+          p.h +
+          '" decoding="async" draggable="false" loading="eager">' +
+          "</div>" +
           "</figure>"
         );
       })
