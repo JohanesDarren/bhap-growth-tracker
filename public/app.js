@@ -1,6 +1,16 @@
 import * as auth from "./auth.js";
 import {
+  mountSceneForView,
+  celebrate,
+  animateNumbers,
+  syncNavIndicator,
+  bindTilt,
+  bindReveals,
+  bindGuideHotspots,
+} from "./motion.js";
+import {
   labels,
+  svg,
   brand,
   login,
   dashboard,
@@ -37,32 +47,15 @@ async function refresh() {
   date = s.day;
   render();
 }
-function admin() {
-  return (
-    '<header class="heading"><h1>Superadmin</h1><p class="sub">Pilih anggota untuk mengelola target dan catatan pribadinya.</p></header><div class="tiles">' +
-    state.members
-      .map(
-        (m) =>
-          '<section class="panel stack"><h2>' +
-          esc(m.name) +
-          '</h2><button data-person="' +
-          m.id +
-          '">Buka tracker anggota</button><form class="form" data-form="invite" data-id="' +
-          m.id +
-          '"><label>Email anggota<input type="email" name="email" required value="' +
-          esc(m.email) +
-          '"></label><button>Simpan email</button></form></section>',
-      )
-      .join("") +
-    "</div>"
-  );
-}
 function render() {
   if (!state) {
     app.innerHTML = login(signup);
+    mountSceneForView(app);
     return;
   }
   const s = state;
+  if (tab === "admin") tab = "dashboard";
+  const unread = s.notifications?.filter((n) => !n.seen).length ?? 0;
   const page =
     tab === "dashboard"
       ? dashboard(s)
@@ -78,37 +71,13 @@ function render() {
                   matchMedia("(display-mode: standalone)").matches ||
                     navigator.standalone,
                 )
-              : tab === "admin"
-                ? admin()
-                : tracker(s, tab);
-  const datePicker = [
-    "dashboard",
-    "social",
-    "quiet",
-    "sleep",
-    "wake",
-    "food",
-    "attach",
-  ].includes(tab)
-    ? '<div class="controls section"><label>Tanggal catatan <input type="date" aria-label="Tanggal catatan" id="day" value="' +
-      date +
-      '" max="' +
-      s.today +
-      '"></label></div>'
-    : "";
+              : tracker(s, tab);
   app.innerHTML =
-    '<div class="shell"><header class="bar">' +
+    '<header class="topbar"><div class="topbar-inner">' +
+    '<div class="topbar-brand">' +
     brand +
-    '<div class="controls">' +
-    '<button class="ghost inbox-button" data-tab="inbox" aria-label="Notifikasi saya"><span aria-hidden="true">✉</span> ' +
-    (s.notifications?.filter((n) => !n.seen).length ?? "") +
-    "</button>" +
-    (s.me.admin
-      ? '<button data-tab="admin" class="ghost">Superadmin</button>'
-      : "") +
-    '<button class="avatar" aria-label="Profil" data-tab="profile">' +
-    esc(s.me.name.slice(0, 1)) +
-    '</button></div></header><nav class="nav" aria-label="Navigasi utama">' +
+    "</div>" +
+    '<nav class="nav" aria-label="Navigasi utama">' +
     Object.entries(labels)
       .map(
         ([k, l]) =>
@@ -124,19 +93,95 @@ function render() {
       )
       .join("") +
     "</nav>" +
+    '<div class="topbar-actions">' +
+    '<button class="icon-btn ' +
+    (tab === "inbox" ? "active" : "") +
+    '" data-tab="inbox" aria-label="Notifikasi saya">' +
+    svg("inbox") +
+    (unread > 0 ? "<span>" + unread + "</span>" : "") +
+    "</button>" +
+    '<button class="avatar ' +
+    (tab === "profile" ? "active" : "") +
+    '" aria-label="Profil" data-tab="profile">' +
+    esc(s.me.name.slice(0, 1)) +
+    "</button></div></div></header>" +
+    '<div class="content">' +
     (member && member !== s.me.id
-      ? '<div class="panel section split">Mengelola ' +
+      ? '<div class="impersonate-bar"><span>Mengelola <strong>' +
         esc(s.person) +
-        ' <button data-person="' +
+        '</strong></span><button class="ghost" data-person="' +
         s.me.id +
         '">Kembali ke akun saya</button></div>'
       : "") +
     page +
-    datePicker +
     "</div>";
   const nav = app.querySelector(".nav"),
-    active = nav.querySelector(".active");
+    active = nav?.querySelector(".active");
   if (active) nav.scrollLeft = active.offsetLeft - nav.offsetLeft - 24;
+  requestAnimationFrame(() => syncNavIndicator(nav));
+  mountSceneForView(app);
+  animateNumbers(app);
+  bindTilt(app);
+  bindReveals(app);
+  bindGuideHotspots(app);
+}
+function updateLiveMeter(input) {
+  const card = input.closest("[data-goal-cap]");
+  if (!card) return;
+  const cap = card.dataset.goalCap === "" ? null : Number(card.dataset.goalCap);
+  const kind = card.dataset.goalKind;
+  if (cap == null) return;
+  const val = Math.max(0, Number(input.value || 0));
+  const pct = cap ? Math.min(100, Math.round((val / cap) * 100)) : 0;
+  const over = kind === "social" && val > cap;
+  const lbl = card.querySelector(".live-meter-lbl");
+  const fill = card.querySelector(".live-meter-fill");
+  if (lbl) {
+    lbl.textContent = val + " / " + cap + " menit";
+    lbl.classList.toggle("is-over", over);
+  }
+  if (fill) {
+    fill.style.width = pct + "%";
+    fill.classList.toggle("is-over", over);
+  }
+}
+function updateLiveDial(input) {
+  const form = input.closest("form");
+  const box = form?.querySelector(".dial-box");
+  if (!box || !input.value || !input.value.includes(":")) return;
+  const [h, m] = input.value.split(":").map(Number);
+  const total = h * 60 + m;
+  const kind = box.dataset.dialKind;
+  const cap = box.dataset.dialCap === "" ? null : Number(box.dataset.dialCap);
+  const deg = ((total % 720) / 720) * 360 - 90;
+  const rad = (deg * Math.PI) / 180;
+  const x = (60 + 38 * Math.cos(rad)).toFixed(1);
+  const y = (60 + 38 * Math.sin(rad)).toFixed(1);
+  const order = (v) => (kind === "sleep" && v < 1080 ? v + 1440 : v);
+  const late = cap != null && order(total) > order(cap);
+  const hand = box.querySelector(".dial-act-hand");
+  const dot = box.querySelector(".dial-act-dot");
+  if (hand) {
+    hand.setAttribute("x2", x);
+    hand.setAttribute("y2", y);
+    hand.style.opacity = "1";
+    hand.classList.toggle("is-late", late);
+  }
+  if (dot) {
+    dot.setAttribute("cx", x);
+    dot.setAttribute("cy", y);
+    dot.style.opacity = "1";
+    dot.classList.toggle("is-late", late);
+  }
+  const timeEl = box.querySelector(".dial-time");
+  const statusEl = box.querySelector(".dial-status");
+  if (timeEl) timeEl.textContent = input.value;
+  if (statusEl) {
+    statusEl.textContent =
+      cap == null ? "Patokan belum diatur" : late ? "Lewat patokan" : "Sesuai patokan";
+    statusEl.className =
+      "dial-status " + (cap == null ? "" : late ? "is-late" : "is-ok");
+  }
 }
 async function selectTab(k) {
   if (["profile", "inbox"].includes(k) && member && member !== state.me.id) {
@@ -162,8 +207,42 @@ async function selectTab(k) {
   window.scrollTo(0, 0);
 }
 app.addEventListener("click", async (e) => {
+  const dateWrap = e.target.closest(".date-nav-trigger, .date-field-wrap");
+  if (dateWrap) {
+    const inp = dateWrap.querySelector('input[type="date"]');
+    if (inp && !inp.disabled && typeof inp.showPicker === "function") {
+      try {
+        inp.showPicker();
+      } catch {
+        // Ignore if browser rejects programmatic picker trigger
+      }
+    }
+    return;
+  }
   const b = e.target.closest("button");
-  if (!b || (b.closest("form") && !b.dataset.go)) return;
+  if (!b) return;
+  if (b.dataset.preset !== undefined || b.dataset.delta !== undefined) {
+    const form = b.closest("form");
+    const inp = form?.elements?.amount;
+    if (inp) {
+      const next =
+        b.dataset.preset !== undefined
+          ? Number(b.dataset.preset)
+          : Math.max(0, Number(inp.value || 0) + Number(b.dataset.delta));
+      inp.value = Math.min(1440, next);
+      updateLiveMeter(inp);
+    }
+    return;
+  }
+  if (b.dataset.step !== undefined) {
+    const form = b.closest("form");
+    const inp = form?.elements?.amount;
+    if (inp) {
+      inp.value = Math.max(0, Number(inp.value || 0) + Number(b.dataset.step));
+    }
+    return;
+  }
+  if (b.closest("form") && !b.dataset.go) return;
   try {
     if (b.dataset.go === "signup") {
       signup = !signup;
@@ -256,7 +335,9 @@ app.addEventListener("click", async (e) => {
 app.addEventListener("change", async (e) => {
   if (e.target.name === "span" && e.target.form?.dataset.form === "group") {
     const input = e.target.form.elements.day;
-    input.disabled = e.target.value === "live";
+    const isLive = e.target.value === "live";
+    input.disabled = isLive;
+    input.closest(".date-field-wrap")?.classList.toggle("is-disabled", isLive);
     if (e.target.value === "week")
       input.value = shift(
         state.today,
@@ -264,6 +345,26 @@ app.addEventListener("change", async (e) => {
       );
     if (e.target.value === "month")
       input.value = shift(shift(state.today, -7).slice(0, 7) + "-01", -1);
+    const txt = e.target.form.querySelector(".group-date-text");
+    if (txt && input.value)
+      txt.textContent = fmt(input.value, {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
+  }
+  if (
+    e.target.name === "day" &&
+    e.target.form?.dataset.form === "group" &&
+    e.target.value
+  ) {
+    const txt = e.target.form.querySelector(".group-date-text");
+    if (txt)
+      txt.textContent = fmt(e.target.value, {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
   }
   if (e.target.id === "day" && e.target.value) {
     date = e.target.value;
@@ -302,6 +403,7 @@ app.addEventListener("submit", async (e) => {
     }
     if (op === "weeklyReflection") {
       await auth.action({ op, day: form.dataset.day, note: d.note });
+      celebrate(button);
       await selectTab("group");
       notice("Refleksi mingguan tersimpan.");
       return;
@@ -345,6 +447,7 @@ app.addEventListener("submit", async (e) => {
           : Number(p[k]);
     }
     const saved = await auth.action(p);
+    if (op === "entry" || op === "add") celebrate(button);
     await refresh();
     notice(
       saved.effective
@@ -361,6 +464,15 @@ window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   promptEvent = e;
 });
+app.addEventListener("input", (e) => {
+  if (e.target.name === "amount" && e.target.type === "time") {
+    updateLiveDial(e.target);
+  }
+  if (e.target.name === "amount" && e.target.type === "number") {
+    updateLiveMeter(e.target);
+  }
+});
+window.addEventListener("resize", () => syncNavIndicator(app.querySelector(".nav")));
 window.addEventListener("appinstalled", () => {
   promptEvent = null;
   render();

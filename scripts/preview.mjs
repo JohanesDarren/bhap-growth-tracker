@@ -14,16 +14,34 @@ for (const f of [
 await db.exec(
   "update bhap.members set email='anggota'||id||'@example.test',admin=(id=4)",
 );
-const port = Number(process.env.PORT || 4173),
-  origin = "http://127.0.0.1:" + port;
+const port = Number(process.env.PORT || 3000);
+const host = process.env.HOST || "0.0.0.0";
+const fallbackOrigin = "http://127.0.0.1:" + port;
 const root = resolve("public");
+const reqOrigin = (req) => {
+  const proto = String(req.headers["x-forwarded-proto"] || "http")
+    .split(",")[0]
+    .trim();
+  const reqHost = String(
+    req.headers["x-forwarded-host"] || req.headers.host || "",
+  )
+    .split(",")[0]
+    .trim();
+  if (!reqHost) return fallbackOrigin;
+  try {
+    return new URL(proto + "://" + reqHost).origin;
+  } catch {
+    return fallbackOrigin;
+  }
+};
 createServer(async (req, res) => {
+  const origin = reqOrigin(req);
   const url = new URL(req.url, origin),
     path = url.pathname;
   const send = (code, obj) => {
     res.writeHead(code, {
-      "content-type": "application/json",
-      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "private, no-store",
     });
     res.end(JSON.stringify(obj));
   };
@@ -62,22 +80,28 @@ createServer(async (req, res) => {
     const file = resolve(root, "." + (path === "/" ? "/index.html" : path));
     if (!file.startsWith(root + sep)) return send(404, {});
     const contents = await readFile(file);
-    res.writeHead(200, {
+    const headers = {
       "content-type":
         {
-          ".html": "text/html",
-          ".js": "text/javascript",
-          ".css": "text/css",
-          ".webmanifest": "application/manifest+json",
+          ".html": "text/html; charset=utf-8",
+          ".js": "text/javascript; charset=utf-8",
+          ".css": "text/css; charset=utf-8",
+          ".webmanifest": "application/manifest+json; charset=utf-8",
           ".webp": "image/webp",
+          ".jpg": "image/jpeg",
+          ".jpeg": "image/jpeg",
           ".ico": "image/x-icon",
           ".png": "image/png",
         }[extname(file)] || "application/octet-stream",
-    });
+    };
+    if (path === "/sw.js") headers["cache-control"] = "no-cache";
+    res.writeHead(200, headers);
     res.end(contents);
   } catch (err) {
     send(400, { error: err.message });
   }
-}).listen(port, "127.0.0.1", () =>
-  console.log("Pratinjau " + origin + " · anggota4@example.test · contoh-bhap"),
+}).listen(port, host, () =>
+  console.log(
+    "Pratinjau http://" + host + ":" + port + " · anggota4@example.test · contoh-bhap",
+  ),
 );

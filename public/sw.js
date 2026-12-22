@@ -1,4 +1,4 @@
-const cacheName = "bhap-shell-4";
+const cacheName = "bhap-shell-8";
 const assets = [
   "/",
   "/favicon.ico",
@@ -6,10 +6,12 @@ const assets = [
   "/app.js",
   "/auth.js",
   "/views.js",
+  "/motion.js",
   "/manifest.webmanifest",
   "/icon-192.png",
   "/icon-512.png",
   "/hills.webp",
+  "/hero-glacier.jpg",
 ];
 self.addEventListener("install", (event) =>
   event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(assets))),
