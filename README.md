@@ -14,14 +14,16 @@ Dengan Node.js 22 atau lebih baru, jalankan `npm ci` lalu `npm run dev`. Buka ht
 ## Aktivasi produksi
 
 1. Hubungkan Neon PostgreSQL dan Neon Auth ke lingkungan Production di Vercel. Gunakan domain produksi sebagai trusted domain pada cabang Neon Auth dan aktifkan provider Google serta login email dan kata sandi. Gunakan kredensial Google OAuth milik proyek untuk penggunaan produksi sesuai panduan Neon.
-2. Isi `BHAP_ADMIN_EMAIL` pada lingkungan Production dengan email Darren. Pemeriksaan pertama pada `GET /api/tracker` menyiapkan skema privat dari migrasi 001, 002, 004, 005, dan 006 jika skema belum ada. Jika skema lengkap, pemeriksaan mempertahankan catatan yang ada. Profil Darren ditautkan pada saat bootstrap. Email enam anggota lainnya dapat ditetapkan setelah dikonfirmasi.
+2. Isi `BHAP_DARREN_EMAIL` pada lingkungan Production dengan email Darren. Pemeriksaan pertama pada `GET /api/tracker` menyiapkan skema privat dari migrasi 001, 002, 004, 005, dan 006 jika skema belum ada, lalu menerapkan migrasi 007 untuk memisahkan pengelola dari anggota. Jika skema lengkap, pemeriksaan mempertahankan catatan yang ada. Profil Darren ditautkan pada saat bootstrap. Email enam anggota lainnya dapat ditetapkan setelah dikonfirmasi.
 3. Tambahkan konfigurasi penjadwal dan pengirim email di bawah. Verifikasi pengirim di Resend. Jadwal menerbitkan rekap mingguan pada Minggu dan PDF bulan sebelumnya pada tanggal 8 waktu WIB.
 
 | Variabel server | Kegunaan |
 | --- | --- |
 | DATABASE_URL | Koneksi PostgreSQL dengan akses ke skema bhap |
 | NEON_AUTH_BASE_URL | URL Managed Better Auth dari cabang produksi Neon |
-| BHAP_ADMIN_EMAIL | Email Darren untuk penyiapan profil awal |
+| BHAP_DARREN_EMAIL | Email Darren untuk penyiapan profil anggota awal |
+| BHAP_PANEL_EMAIL | Email akun pengelola terpisah di /admin |
+| BHAP_PANEL_PASSWORD_HASH | Hash PBKDF2-HMAC-SHA256 pengelola, format salt.hash dalam Base64URL tanpa padding, 600.000 iterasi |
 | BHAP_APP_ORIGIN | Origin HTTPS aplikasi, dengan default `https://bhap-growth-tracker.vercel.app` |
 | CRON_SECRET | Rahasia untuk otorisasi penjadwal |
 | RESEND_API_KEY | Kredensial pengiriman email laporan |

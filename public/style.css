@@ -5136,3 +5136,33 @@ details form {
     font-size: 1.52rem;
   }
 }
+
+.admin-page {
+  max-width: 960px;
+}
+
+.admin-page [hidden] {
+  display: none;
+}
+
+.admin-signin {
+  max-width: 440px;
+}
+
+.admin-signin .form {
+  margin-top: 16px;
+}
+
+.admin-page :is(button, input, .admin-link) {
+  min-height: 44px;
+}
+
+.admin-link {
+  display: inline-flex;
+  align-items: center;
+  color: var(--glacier-deep);
+}
+
+.admin-status:empty {
+  display: none;
+}

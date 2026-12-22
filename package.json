@@ -5,8 +5,8 @@
   "scripts": {
     "dev": "node scripts/preview.mjs",
     "start": "node scripts/preview.mjs",
-    "build": "node --check scripts/preview.mjs public/app.js public/auth.js public/views.js public/motion.js public/sw.js",
-    "lint": "node --check scripts/preview.mjs public/app.js public/auth.js public/views.js public/motion.js public/sw.js",
+    "build": "node --check scripts/preview.mjs public/app.js public/auth.js public/admin.js public/views.js public/motion.js public/sw.js",
+    "lint": "node --check scripts/preview.mjs public/app.js public/auth.js public/admin.js public/views.js public/motion.js public/sw.js",
     "test": "node --test tests/rules.mjs"
   },
   "devDependencies": {

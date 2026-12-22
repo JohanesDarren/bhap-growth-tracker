@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Admin · BHAP Growth Tracker</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/admin.js"></script>
+</head>
+<body>
+  <main class="content admin-page">
+    <header class="heading">
+      <div><h1>Admin BHAP</h1><p class="sub">Kelola akses anggota</p></div>
+      <a class="ghost admin-link" href="/">Kembali ke BHAP</a>
+    </header>
+    <p class="sub admin-status" id="admin-status" role="status" aria-live="polite"></p>
+    <section class="panel admin-signin" id="admin-signin" hidden>
+      <h2>Masuk sebagai admin</h2>
+      <form class="form" id="admin-login">
+        <label>Email admin<input name="email" type="email" autocomplete="username" required></label>
+        <label>Kata sandi<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+        <button class="main" type="submit">Masuk</button>
+      </form>
+    </section>
+    <section class="stack" id="admin-panel" hidden>
+      <div class="split"><h2>Akun anggota</h2><button type="button" class="ghost" id="admin-logout">Keluar</button></div>
+      <div class="tiles" id="admin-members"></div>
+    </section>
+  </main>
+</body>
+</html>

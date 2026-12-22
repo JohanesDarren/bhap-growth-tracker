@@ -15,7 +15,7 @@ pub async fn pool() -> Result<&'static PgPool, Error> {
             .max_connections(3)
             .connect(&env::var("DATABASE_URL")?)
             .await?;
-        if let Ok(email) = env::var("BHAP_ADMIN_EMAIL") {
+        if let Ok(email) = env::var("BHAP_DARREN_EMAIL").or_else(|_| env::var("BHAP_ADMIN_EMAIL")) {
             database::initialize(&db, &email).await?;
         }
         Ok(db)

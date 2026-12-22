@@ -9,10 +9,10 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../db/006_sleep_duration.sql"),
 ];
 
-pub async fn initialize(db: &PgPool, admin_email: &str) -> Result<(), Error> {
-    let email = admin_email.trim().to_ascii_lowercase();
+pub async fn initialize(db: &PgPool, darren_email: &str) -> Result<(), Error> {
+    let email = darren_email.trim().to_ascii_lowercase();
     if !email.contains('@') {
-        return Err("Email admin BHAP tidak valid".into());
+        return Err("Email Darren tidak valid".into());
     }
     let mut tx = db.begin().await?;
     sqlx::query("select pg_advisory_xact_lock(614003741)")
@@ -40,11 +40,22 @@ pub async fn initialize(db: &PgPool, admin_email: &str) -> Result<(), Error> {
     if !schema_ready {
         return Err("Skema BHAP yang ada belum lengkap".into());
     }
+    let separate_admin: bool =
+        sqlx::query_scalar("select to_regclass('bhap.admin_sessions') is not null")
+            .fetch_one(&mut *tx)
+            .await?;
+    if !separate_admin {
+        let sql = include_str!("../db/007_separate_admin.sql")
+            .trim()
+            .strip_prefix("begin;")
+            .and_then(|script| script.strip_suffix("commit;"))
+            .ok_or("Format migrasi admin BHAP tidak valid")?;
+        sqlx::Executor::execute(&mut *tx, sql).await?;
+    }
     let changed = sqlx::query(
-        "update bhap.members as m set email=$1, admin=true
-         where m.id=4 and (m.email=$1 or (m.email is null and m.name='Darren'))
-           and not exists (select from bhap.members where id<>4 and (admin or email=$1))
-           and (m.email is distinct from $1 or not m.admin)",
+        "update bhap.members as m set email=$1
+         where m.id=4 and m.email is null and m.name='Darren'
+           and not exists (select from bhap.members where email=$1)",
     )
     .bind(email)
     .execute(&mut *tx)
@@ -56,7 +67,7 @@ pub async fn initialize(db: &PgPool, admin_email: &str) -> Result<(), Error> {
     .await?;
     tx.commit().await?;
     eprintln!(
-        "BHAP database checked: new_schema={}, admin_seeded={}, tracker_records={records}",
+        "BHAP database checked: new_schema={}, darren_seeded={}, tracker_records={records}",
         !schema_exists,
         changed.rows_affected() == 1,
     );
