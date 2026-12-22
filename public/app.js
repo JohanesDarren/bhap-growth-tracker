@@ -617,8 +617,7 @@ window.addEventListener("appinstalled", () => {
 });
 render();
 try {
-  await auth.callback();
-  if (auth.logged()) await refresh();
+  if (await auth.callback()) await refresh();
 } catch (err) {
   state = null;
   render();

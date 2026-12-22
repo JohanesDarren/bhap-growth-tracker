@@ -48,36 +48,38 @@ createServer(async (req, res) => {
     res.end(JSON.stringify(obj));
   };
   try {
-    if (path.startsWith("/auth/") || path === "/api/tracker") {
+    if (path === "/api/auth" || path === "/api/tracker") {
       let body = "";
       for await (const chunk of req) {
         body += chunk;
         if (body.length > 16384) throw Error("Permintaan terlalu besar");
       }
       const p = body ? JSON.parse(body) : {};
-      if (
-        path === "/auth/v1/token" &&
-        p.email === "anggota4@example.test" &&
-        p.password === "contoh-bhap"
-      ) {
-        return send(200, { access_token: "preview-local", expires_in: 86400 });
+      const signedIn = (req.headers.cookie || "").split(";").some(
+        (cookie) => cookie.trim() === "bhap-preview=local",
+      );
+      if (path === "/api/auth") {
+        switch (url.searchParams.get("action")) {
+          case "session": return send(200, { authenticated: signedIn });
+          case "signin":
+            if (p.email === "anggota4@example.test" && p.password === "contoh-bhap") {
+              res.setHeader("set-cookie", "bhap-preview=local; HttpOnly; Path=/; SameSite=Lax");
+              return send(200, {});
+            }
+            break;
+          case "logout":
+            res.setHeader("set-cookie", "bhap-preview=; Max-Age=0; HttpOnly; Path=/; SameSite=Lax");
+            return send(200, {});
+        }
+        return send(400, { error: "Gunakan akun pratinjau yang tercantum di terminal." });
       }
-      if (path === "/auth/v1/logout") return send(200, {});
-      if (path === "/api/tracker" && req.method === "GET")
-        return send(200, { url: origin, key: "local" });
-      if (
-        path === "/api/tracker" &&
-        req.headers.authorization === "Bearer preview-local"
-      ) {
-        const { rows } = await db.query("select bhap.action($1,$2) result", [
-          "anggota4@example.test",
-          JSON.stringify(p),
-        ]);
-        return send(200, rows[0].result);
-      }
-      return send(400, {
-        msg: "Gunakan akun pratinjau yang tercantum di terminal.",
-      });
+      if (req.method === "GET") return send(200, { database: "ready" });
+      if (!signedIn) return send(401, { error: "Silakan masuk." });
+      const { rows } = await db.query("select bhap.action($1,$2) result", [
+        "anggota4@example.test",
+        JSON.stringify(p),
+      ]);
+      return send(200, rows[0].result);
     }
     const file = resolve(root, "." + (path === "/" ? "/index.html" : path));
     if (!file.startsWith(root + sep)) return send(404, {});

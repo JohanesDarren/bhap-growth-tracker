@@ -13,17 +13,16 @@ Dengan Node.js 22 atau lebih baru, jalankan `npm ci` lalu `npm run dev`. Buka ht
 
 ## Aktivasi produksi
 
-1. Pada proyek Supabase, jalankan berurutan `db/001_tracker.sql`, `db/002_actions.sql`, `db/003_supabase_auth.sql`, `db/004_reflections_wake.sql`, `db/005_member_activity.sql`, dan `db/006_sleep_duration.sql`. Tanggal migrasi awal menjadi tanggal aktivasi anggota. Skema privat bernama `bhap`. Gunakan pooler PostgreSQL dengan TLS untuk koneksi server. Biarkan skema tersebut di luar daftar skema Data API.
-2. Isi email asli ketujuh anggota pada `bhap.members`. Tetapkan satu anggota sebagai Superadmin. Contoh perintah SQL berparameter untuk penyiapan awal ialah `update bhap.members set email=lower($1), admin=$2 where id=$3`. Periksa pemetaan ID dan nama dari tabel sebelum mengisi.
-3. Di Supabase Auth, aktifkan konfirmasi email dan provider Google. Atur URL situs dan redirect ke domain Vercel yang dipakai. Pada OAuth client Google, masukkan callback yang ditampilkan Supabase. Aktifkan hook **Before User Created** dengan fungsi `bhap.before_user_created`. Hook menyaring email saat pendaftaran. API memeriksa kembali keanggotaan serta status verifikasi pada setiap permintaan.
-4. Hubungkan proyek ke Vercel. Root proyek memuat `Cargo.toml`, direktori fungsi `api/`, dan aset statis `public/`. Pilih preset **Other**. Tambahkan variabel lingkungan di bawah. Verifikasi pengirim di Resend. Konfigurasi jadwal memanggil fungsi laporan pada jam 23 WIB setiap hari. Minggu menerbitkan email mingguan dan tanggal 8 menerbitkan PDF bulan sebelumnya. Menit pengiriman mengikuti pelaksanaan penjadwal Vercel.
-5. Pasang domain tujuan `growth-tracker.vercel.app` jika tersedia di akun Vercel. Setelah deploy, uji login kedua metode, instalasi pada iPhone dan Android, serta pengiriman email dengan penerima uji sebelum memasukkan data pribadi.
+1. Hubungkan Neon PostgreSQL dan Neon Auth ke lingkungan Production di Vercel. Gunakan domain produksi sebagai trusted domain pada cabang Neon Auth dan aktifkan provider Google serta login email dan kata sandi. Gunakan kredensial Google OAuth milik proyek untuk penggunaan produksi sesuai panduan Neon.
+2. Isi `BHAP_ADMIN_EMAIL` pada lingkungan Production dengan email Darren. Pemeriksaan pertama pada `GET /api/tracker` menyiapkan skema privat dari migrasi 001, 002, 004, 005, dan 006 jika skema belum ada. Jika skema lengkap, pemeriksaan mempertahankan catatan yang ada. Profil Darren ditautkan pada saat bootstrap. Email enam anggota lainnya dapat ditetapkan setelah dikonfirmasi.
+3. Tambahkan konfigurasi penjadwal dan pengirim email di bawah. Verifikasi pengirim di Resend. Jadwal menerbitkan rekap mingguan pada Minggu dan PDF bulan sebelumnya pada tanggal 8 waktu WIB.
 
 | Variabel server | Kegunaan |
 | --- | --- |
 | DATABASE_URL | Koneksi PostgreSQL dengan akses ke skema bhap |
-| SUPABASE_URL | URL proyek Auth |
-| SUPABASE_ANON_KEY | Publishable key atau anon key untuk login |
+| NEON_AUTH_BASE_URL | URL Managed Better Auth dari cabang produksi Neon |
+| BHAP_ADMIN_EMAIL | Email Darren untuk penyiapan profil awal |
+| BHAP_APP_ORIGIN | Origin HTTPS aplikasi, dengan default `https://bhap-growth-tracker.vercel.app` |
 | CRON_SECRET | Rahasia untuk otorisasi penjadwal |
 | RESEND_API_KEY | Kredensial pengiriman email laporan |
 | REPORT_FROM | Alamat pengirim yang terverifikasi |

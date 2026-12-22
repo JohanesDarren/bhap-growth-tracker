@@ -11,6 +11,10 @@ path = "api/tracker.rs"
 name = "reports"
 path = "api/reports.rs"
 
+[[bin]]
+name = "auth"
+path = "api/auth.rs"
+
 [dependencies]
 vercel_runtime = "2"
 tokio = { version = "1", features = ["macros","rt-multi-thread"] }

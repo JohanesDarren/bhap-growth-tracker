@@ -1,8 +1,7 @@
 use base64::{Engine, engine::general_purpose::STANDARD};
-use bhap_growth::{HTTP, pool, report};
+use bhap_growth::{auth, pool, report};
 use http_body_util::{BodyExt, Limited};
 use serde_json::{Value, json};
-use std::env;
 
 use vercel_runtime::{Error, Request, run, service_fn};
 
@@ -12,35 +11,15 @@ async fn main() -> Result<(), Error> {
 }
 
 async fn handler(req: Request) -> Result<Value, Error> {
-    let auth = req
-        .headers()
-        .get("authorization")
-        .and_then(|h| h.to_str().ok())
-        .unwrap_or("")
-        .to_owned();
-    let url = env::var("SUPABASE_URL")?;
-    let key = env::var("SUPABASE_ANON_KEY")?;
     if req.method() == "GET" {
-        return Ok(json!({"url":url,"key":key}));
+        pool().await?;
+        return Ok(json!({"database":"ready"}));
     }
-    if req.method() != "POST" || !auth.starts_with("Bearer ") {
-        return Ok(json!({"error":"Silakan masuk."}));
+    if req.method() != "POST" || !auth::same_origin(&req) {
+        return Ok(json!({"error":"Permintaan tidak diizinkan."}));
     }
-    let user = HTTP
-        .get(format!("{url}/auth/v1/user"))
-        .header("apikey", key)
-        .header("authorization", auth)
-        .send()
-        .await?;
-    if !user.status().is_success() {
-        return Ok(json!({"error":"Sesi berakhir. Silakan masuk lagi."}));
-    }
-    let profile: Value = user.json().await?;
-    let Some(email) = profile["email"]
-        .as_str()
-        .filter(|_| profile["email_confirmed_at"].is_string())
-    else {
-        return Ok(json!({"error":"Verifikasi email Anda terlebih dahulu."}));
+    let Some(email) = auth::identity(&auth::cookies(&req)).await? else {
+        return Ok(json!({"error":"Silakan masuk dengan email terverifikasi."}));
     };
     let bytes = Limited::new(req.into_body(), 16384)
         .collect()

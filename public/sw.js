@@ -1,4 +1,4 @@
-const cacheName = "bhap-shell-18";
+const cacheName = "bhap-shell-19";
 const assets = [
   "/",
   "/favicon.ico",

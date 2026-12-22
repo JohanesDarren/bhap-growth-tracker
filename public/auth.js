@@ -1,124 +1,62 @@
-let config;
-const key = "bhap-session";
-const session = () => JSON.parse(localStorage.getItem(key) || "null");
-export const logged = () => Boolean(session()?.access_token);
-function store(value) {
-  localStorage.setItem(
-    key,
-    JSON.stringify({
-      ...value,
-      expires: Date.now() + 1000 * (value.expires_in || 3600),
-    }),
-  );
-}
-async function settings() {
-  if (!config) {
-    const r = await fetch("/api/tracker");
-    try {
-      config = await r.json();
-    } catch {
-      throw Error("Layanan login belum terhubung.");
-    }
-  }
-  if (!config?.url || !config?.key)
-    throw Error("Layanan login belum terhubung.");
-  return config;
-}
-async function request(path, data, token) {
-  const c = await settings();
-  const response = await fetch(c.url + "/auth/v1/" + path, {
-    method: "POST",
-    headers: {
-      apikey: c.key,
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: "Bearer " + token } : {}),
-    },
-    body: JSON.stringify(data),
+async function request(action, data, verifier) {
+  const query = new URLSearchParams({ action });
+  if (verifier) query.set("verifier", verifier);
+  const response = await fetch("/api/auth?" + query, {
+    method: data ? "POST" : "GET",
+    headers: data ? { "Content-Type": "application/json" } : {},
+    body: data ? JSON.stringify(data) : undefined,
+    credentials: "same-origin",
+    cache: "no-store",
   });
-  const body = await response.text();
-  const value = body ? JSON.parse(body) : {};
-  if (!response.ok)
-    throw Error(
-      value.msg || value.error_description || value.message || "Gagal masuk.",
-    );
-  return value;
+  const body = await response.json();
+  if (!response.ok) throw Error(body.error || "Layanan login belum terhubung.");
+  return body;
 }
+
 export async function credentials(email, password, signup) {
-  const v = await request(signup ? "signup" : "token?grant_type=password", {
-    email,
-    password,
-  });
-  if (v.access_token) store(v);
-  return logged();
+  await request(signup ? "signup" : "signin", { email, password });
+  return (await request("session")).authenticated;
 }
+
 export async function google() {
-  const c = await settings();
-  const encode = (b) =>
-    btoa(String.fromCharCode(...b))
-      .replaceAll("+", "-")
-      .replaceAll("/", "_")
-      .replaceAll("=", "");
-  const verifier = encode(crypto.getRandomValues(new Uint8Array(48)));
-  sessionStorage.setItem("bhap-verifier", verifier);
-  const challenge = encode(
-    new Uint8Array(
-      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)),
-    ),
-  );
-  const url = new URL(c.url + "/auth/v1/authorize");
-  url.search = new URLSearchParams({
-    provider: "google",
-    redirect_to: location.origin + "/",
-    code_challenge: challenge,
-    code_challenge_method: "s256",
-  });
-  location.assign(url);
-}
-export async function callback() {
-  const code = new URLSearchParams(location.search).get("code");
-  const fragment = new URLSearchParams(location.hash.slice(1));
-  if (code) {
-    const verifier = sessionStorage.getItem("bhap-verifier");
-    if (!verifier) throw Error("Buka kembali login Google pada perangkat ini.");
-    store(
-      await request("token?grant_type=pkce", {
-        auth_code: code,
-        code_verifier: verifier,
-      }),
-    );
-    sessionStorage.removeItem("bhap-verifier");
-  } else if (fragment.has("access_token")) store(Object.fromEntries(fragment));
-  else return;
-  history.replaceState({}, "", location.pathname);
-}
-let renewing;
-export async function action(payload) {
-  let s = session();
-  if (!s) throw Error("Silakan masuk.");
-  if (s.expires < Date.now() + 30000) {
-    renewing ??= request("token?grant_type=refresh_token", {
-      refresh_token: s.refresh_token,
-    })
-      .then(store)
-      .finally(() => (renewing = null));
-    await renewing;
-    s = session();
+  const { url } = await request("google", {});
+  if (!url) throw Error("Tautan login Google tidak tersedia.");
+  const destination = new URL(url);
+  if (destination.origin !== "https://accounts.google.com") {
+    throw Error("Tautan login Google tidak valid.");
   }
-  const r = await fetch("/api/tracker", {
+  location.assign(destination.href);
+}
+
+export async function callback() {
+  const url = new URL(location.href);
+  const verifier = url.searchParams.get("neon_auth_session_verifier");
+  const loginError = url.searchParams.has("login_error") || url.searchParams.has("error");
+  if (verifier || loginError) {
+    for (const param of ["neon_auth_session_verifier", "login_error", "error", "error_description"]) {
+      url.searchParams.delete(param);
+    }
+    history.replaceState({}, "", url.pathname + url.search + url.hash);
+  }
+  if (loginError) throw Error("Login Google gagal. Silakan coba lagi.");
+  const status = await request("session", undefined, verifier);
+  if (verifier && !status.authenticated) throw Error("Sesi Google belum aktif. Silakan masuk lagi.");
+  return status.authenticated;
+}
+
+export async function action(payload) {
+  const response = await fetch("/api/tracker", {
     method: "POST",
-    headers: {
-      Authorization: "Bearer " + s.access_token,
-      "Content-Type": "application/json",
-    },
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
     body: JSON.stringify(payload),
   });
-  if (!r.ok) throw Error("Layanan sementara tidak tersedia.");
-  const v = await r.json();
-  if (v.error) throw Error(v.error);
-  return v;
+  if (!response.ok) throw Error("Layanan sementara tidak tersedia.");
+  const result = await response.json();
+  if (result.error) throw Error(result.error);
+  return result;
 }
+
 export async function logout() {
-  const s = session();
-  localStorage.removeItem(key);
-  if (s) await request("logout", {}, s.access_token).catch(() => {});
+  await request("logout", {});
 }
