@@ -45,7 +45,7 @@ export const esc = (s) =>
     /[&<>"']/g,
     (ch) =>
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        ch
+      ch
       ],
   );
 
@@ -143,8 +143,8 @@ function dateNav(s) {
     (isToday
       ? ""
       : '<button type="button" class="date-nav-today" data-date="' +
-        s.today +
-        '">Hari ini</button>') +
+      s.today +
+      '">Hari ini</button>') +
     "</div>"
   );
 }
@@ -366,7 +366,7 @@ export function login(signup) {
     '<div class="login-grid"><section class="cover">' +
     '<div class="cover-top">' + brand + "</div>" +
     loginMascotCrew() +
-    '<div class="cover-body"><h1>Grow <em>together.</em></h1><p class="cover-desc">Refleksi harian bareng tujuh sahabat.</p></div></section>' +
+    '<div class="cover-body"><h1>Grow <em>together.</em></h1><p class="cover-desc"></p></div></section>' +
     '<section class="login-form"><div class="login-form-inner"><h2>' +
     (signup ? "Create Account" : "Welcome Back") +
     '</h2><p class="sub">' +
@@ -384,8 +384,8 @@ export function login(signup) {
       "password",
       "",
       'required minlength="6" autocomplete="' +
-        (signup ? "new-password" : "current-password") +
-        '"',
+      (signup ? "new-password" : "current-password") +
+      '"',
     ) +
     '<button class="main wide">' +
     (signup ? "Sign Up" : "Sign In") +
@@ -609,8 +609,8 @@ export function inbox(s, opened, filter = "all") {
         <button type="button" data-notice-filter="unread" aria-pressed="${filter === "unread"}">Unread</button>
       </div>
       ${shown.length
-        ? `<ul class="inbox-list">${shown.map((n) => noticeRow(n, n.id === opened)).join("")}</ul>`
-        : `<div class="inbox-empty"><h2>${filter === "unread" ? "All Caught Up" : "No Notifications"}</h2><p class="sub">${filter === "unread" ? "Tidak ada notifikasi yang belum dibaca." : "Riwayat notifikasi kosong."}</p></div>`}
+      ? `<ul class="inbox-list">${shown.map((n) => noticeRow(n, n.id === opened)).join("")}</ul>`
+      : `<div class="inbox-empty"><h2>${filter === "unread" ? "All Caught Up" : "No Notifications"}</h2><p class="sub">${filter === "unread" ? "Tidak ada notifikasi yang belum dibaca." : "Riwayat notifikasi kosong."}</p></div>`}
     </section>`;
 }
 
@@ -658,8 +658,8 @@ function trackerRows(active, day, selected) {
         ${icon(k)}
         <span class="ledger-main"><span class="ledger-title">${labels[k]}</span>
           <span class="ledger-sub">${list.length
-            ? list.map((h) => esc(list.length > 1 ? h.label + " · " : "") + esc(dailyResult(h, day))).join("<br>")
-            : "Belum ada target aktif"}</span>
+        ? list.map((h) => esc(list.length > 1 ? h.label + " · " : "") + esc(dailyResult(h, day))).join("<br>")
+        : "Belum ada target aktif"}</span>
         </span>
         <span class="ledger-right"><span class="state-text${allDone ? "" : " is-pending"}">
           ${list.length ? allDone ? "Done" : done + "/" + list.length : "Set"}
@@ -748,36 +748,36 @@ export function dashboard(s) {
     '<section class="panel"><h2>Catch-Up Reminders</h2>' +
     (gaps.length
       ? '<div class="simple-list section" style="margin-top:8px">' +
-        gaps
-          .map(
-            (g) =>
-              '<button class="simple-item" data-date="' +
-              g.day +
-              '"><span>' +
-              fmt(g.day, { day: "numeric", month: "short" }) +
-              "</span><span>" +
-              g.missing +
-              " belum beres →</span></button>",
-          )
-          .join("") +
-        "</div>"
+      gaps
+        .map(
+          (g) =>
+            '<button class="simple-item" data-date="' +
+            g.day +
+            '"><span>' +
+            fmt(g.day, { day: "numeric", month: "short" }) +
+            "</span><span>" +
+            g.missing +
+            " belum beres →</span></button>",
+        )
+        .join("") +
+      "</div>"
       : '<p class="sub" style="margin-top:8px">Aman! Catatan hari-hari sebelumnya sudah lengkap semua.</p>') +
     "</section>" +
     '<section class="panel burgundy-panel tilt-card dashboard-shortcut"><h2>Together</h2><p style="margin-top:6px">Intip progres dan refleksi teman-teman minggu ini biar makin saling menguatkan.</p><button class="glacier-btn wide" style="margin-top:14px" data-tab="group">Explore Progress</button></section>' +
     (s.me.name === s.person
       ? '<section class="panel dashboard-shortcut"><h2>Notifications</h2><p class="sub" style="margin-top:6px">Notifikasi saya · ' +
-        (Array.isArray(s.notifications)
-          ? unreadCount + " belum dibaca"
-          : "Riwayat belum tersedia pada versi server ini.") +
-        "</p>" +
-        (s.notifications?.[0]
-          ? '<small style="display:block;margin-top:4px">' +
-            noticeTitles[s.notifications[0].kind] +
-            " · " +
-            fmt(s.notifications[0].day) +
-            "</small>"
-          : "") +
-        '<div style="margin-top:10px"><button class="text" data-tab="inbox">Open Inbox →</button></div></section>'
+      (Array.isArray(s.notifications)
+        ? unreadCount + " belum dibaca"
+        : "Riwayat belum tersedia pada versi server ini.") +
+      "</p>" +
+      (s.notifications?.[0]
+        ? '<small style="display:block;margin-top:4px">' +
+        noticeTitles[s.notifications[0].kind] +
+        " · " +
+        fmt(s.notifications[0].day) +
+        "</small>"
+        : "") +
+      '<div style="margin-top:10px"><button class="text" data-tab="inbox">Open Inbox →</button></div></section>'
       : "") +
     reportLinks(s) +
     "</aside></div>"
@@ -787,17 +787,17 @@ export function dashboard(s) {
 function reportLinks(s) {
   return s.reports?.length
     ? '<section class="panel"><h2>Monthly Reports</h2><div class="simple-list" style="margin-top:8px">' +
-        s.reports
-          .map(
-            (d) =>
-              '<button class="simple-item" data-pdf="' +
-              d +
-              '"><span>' +
-              fmt(d, { month: "long", year: "numeric" }) +
-              "</span><span>Download PDF</span></button>",
-          )
-          .join("") +
-        "</div></section>"
+    s.reports
+      .map(
+        (d) =>
+          '<button class="simple-item" data-pdf="' +
+          d +
+          '"><span>' +
+          fmt(d, { month: "long", year: "numeric" }) +
+          "</span><span>Download PDF</span></button>",
+      )
+      .join("") +
+    "</div></section>"
     : "";
 }
 
@@ -815,33 +815,33 @@ function targetForm(h) {
     (h.mode === "check"
       ? '<input type="hidden" name="cap" value="1">'
       : ctl(
-          h.mode === "clock"
-            ? h.kind === "wake"
-              ? "Target Wake-up Time"
-              : "Bedtime Limit"
-            : h.mode === "minutes"
-              ? "Target (minutes)"
-              : "Limit per Period",
-          "cap",
-          h.mode === "clock" ? "time" : "number",
-          h.mode === "clock" && r.cap != null ? clock(r.cap) : r.cap,
-          h.mode === "clock" ? 'required step="60"' : 'required min="0"',
-        )) +
+        h.mode === "clock"
+          ? h.kind === "wake"
+            ? "Target Wake-up Time"
+            : "Bedtime Limit"
+          : h.mode === "minutes"
+            ? "Target (minutes)"
+            : "Limit per Period",
+        "cap",
+        h.mode === "clock" ? "time" : "number",
+        h.mode === "clock" && r.cap != null ? clock(r.cap) : r.cap,
+        h.mode === "clock" ? 'required step="60"' : 'required min="0"',
+      )) +
     (h.kind === "social"
       ? ctl(
-          "Friday Limit (min)",
-          "friday",
-          "number",
-          r.friday,
-          'min="0" max="1440"',
-        ) +
-        ctl(
-          "Weekend Limit (min)",
-          "weekend",
-          "number",
-          r.weekend,
-          'min="0" max="1440"',
-        )
+        "Friday Limit (min)",
+        "friday",
+        "number",
+        r.friday,
+        'min="0" max="1440"',
+      ) +
+      ctl(
+        "Weekend Limit (min)",
+        "weekend",
+        "number",
+        r.weekend,
+        'min="0" max="1440"',
+      )
       : "") +
     spanSelect(r.span, types) +
     '<button class="glacier-btn">' +
@@ -857,7 +857,7 @@ function sleepHistoryPanel(s) {
   const days = s.sleepHistory || [];
   return '<section class="panel tilt-card"><div class="panel-head"><h2>Sleep History</h2><small>7 malam terakhir</small></div>' +
     (days.map(row => '<button class="history-day" type="button" data-date="' + row.day + '"><span>' +
-      fmt(row.day,{weekday:"short",day:"numeric",month:"short"}) + '</span><span><strong>' +
+      fmt(row.day, { weekday: "short", day: "numeric", month: "short" }) + '</span><span><strong>' +
       (row.minutes != null ? durationText(row.minutes) : row.bedtime != null && row.waking != null ? "Cek urutan jam lagi" : "Menunggu pasangan jam") +
       '</strong><small>' + (row.bedtime == null ? "—" : clock(row.bedtime)) + ' → ' + (row.waking == null ? "—" : clock(row.waking)) +
       '</small></span></button>').join("") || '<p class="sub">Belum ada data durasi tidur di periode ini.</p>') + '</section>';
@@ -893,8 +893,8 @@ function trackerContextAside(s, k, list) {
     "</strong></div>" +
     (first
       ? '<div class="meta-row"><span>Aturan aktif</span><strong>' +
-        esc(ruleText(first, s.day)) +
-        "</strong></div>"
+      esc(ruleText(first, s.day)) +
+      "</strong></div>"
       : "") +
     '<div class="meta-row"><span>Batas isi</span><strong>' +
     fmt(deadline, { day: "numeric", month: "short" }) +
@@ -943,9 +943,9 @@ function habitCard(s, k, h) {
       "</div>" +
       (cap != null
         ? '<div class="live-meter"><div class="live-meter-head"><span>Progress vs target</span><strong class="live-meter-lbl ' +
-          (isOver ? "is-over" : "") +
-          '">' + (curVal === "" ? 0 : curVal) + " / " + cap + " menit</strong></div>" +
-          '<div class="live-meter-track"><i class="live-meter-fill ' + (isOver ? "is-over" : "") + '" style="width:' + pct + '%"></i></div></div>'
+        (isOver ? "is-over" : "") +
+        '">' + (curVal === "" ? 0 : curVal) + " / " + cap + " menit</strong></div>" +
+        '<div class="live-meter-track"><i class="live-meter-fill ' + (isOver ? "is-over" : "") + '" style="width:' + pct + '%"></i></div></div>'
         : "");
   } else if (h.mode === "count") {
     const val = e.amount ?? 0;
@@ -964,15 +964,15 @@ function habitCard(s, k, h) {
       "</span></label>" +
       (h.mode === "outreach"
         ? '<label class="check"><input type="checkbox" name="shared" ' +
-          (e.shared ? "checked" : "") +
-          "><span>Sudah dibagikan ke grup</span></label>"
+        (e.shared ? "checked" : "") +
+        "><span>Sudah dibagikan ke grup</span></label>"
         : "");
   }
   return (
     '<section class="panel stack" data-goal-cap="' + (cap ?? "") + '" data-goal-kind="' + k + '"><div class="split"><div class="row">' +
     icon(k) +
     "<div><h3>" +
-    esc(h.label) + (h.mode === "clock" ? " · " + fmt(s.day,{weekday:"short",day:"numeric",month:"short"}) : "") +
+    esc(h.label) + (h.mode === "clock" ? " · " + fmt(s.day, { weekday: "short", day: "numeric", month: "short" }) : "") +
     "</h3><small>" +
     esc(ruleText(h, s.day)) +
     "</small></div></div>" +
@@ -983,31 +983,31 @@ function habitCard(s, k, h) {
     "</span></div>" +
     (status
       ? '<p class="clock-result ' +
-        (status === "Lewat patokan" ? "is-late" : "") +
-        '"><span>' +
-        clock(e.amount) +
-        "</span><span>" +
-        status +
-        "</span></p>"
+      (status === "Lewat patokan" ? "is-late" : "") +
+      '"><span>' +
+      clock(e.amount) +
+      "</span><span>" +
+      status +
+      "</span></p>"
       : "") +
     (editable
       ? '<form class="form" data-form="entry" data-day="' + s.day + '" data-id="' +
-        h.id +
-        '">' +
-        field +
-        "<label>" +
-        (k === "food"
-          ? "Reflection (berlaku buat semua target makan hari ini)"
-          : "Reflection — apa yang bantu atau nahan kamu hari ini?") +
-        '<small>Refleksimu nanti bisa dibaca bareng teman-teman di halaman Together.</small><textarea name="note" maxlength="500" placeholder="Ceritakan singkat pengalamanmu hari ini…">' +
-        esc(h.reflection ?? e.note) +
-        '</textarea></label><button class="main wide">' +
-        (h.entry ? "Save Changes" : "Save Entry") +
-        "</button></form>"
+      h.id +
+      '">' +
+      field +
+      "<label>" +
+      (k === "food"
+        ? "Reflection (berlaku buat semua target makan hari ini)"
+        : "Reflection — apa yang bantu atau nahan kamu hari ini?") +
+      '<small>Refleksimu nanti bisa dibaca bareng teman-teman di halaman Together.</small><textarea name="note" maxlength="500" placeholder="Ceritakan singkat pengalamanmu hari ini…">' +
+      esc(h.reflection ?? e.note) +
+      '</textarea></label><button class="main wide">' +
+      (h.entry ? "Save Changes" : "Save Entry") +
+      "</button></form>"
       : h.entry
         ? '<p class="sub">Isian tersimpan · <strong>' +
-          esc(h.mode === "clock" ? clock(e.amount) : e.amount) +
-          "</strong></p>"
+        esc(h.mode === "clock" ? clock(e.amount) : e.amount) +
+        "</strong></p>"
         : s.day > s.today && k === "wake" ? field.replace("required", "disabled") + '<small>Pengisian dibuka pada tanggal bangun.</small>' : '<small>Pengisian untuk tanggal ini belum tersedia.</small>') +
     (h.next
       ? "<small>Target berikutnya mulai " + fmt(h.next.effective) + "</small>"
@@ -1067,11 +1067,11 @@ export function tracker(s, k, compact = false) {
   const addFoodPanel =
     k === "food"
       ? '<section class="panel stack"><h2>Add Eating Goal</h2><p class="sub">Tambahkan target baru — mau dihitung per periode atau sekadar centang harian juga bisa.</p><form class="form" data-form="add">' +
-        ctl("Goal Name", "label", "text", "", 'required maxlength="80"') +
-        '<label>Tracking Mode<select name="mode"><option value="count">Hitung jumlah kejadian</option><option value="check">Centang setiap hari</option></select></label>' +
-        ctl("Limit", "cap", "number", 1, 'required min="0"') +
-        spanSelect("week", Object.keys(spans)) +
-        '<button class="main">Add Goal</button></form></section>'
+      ctl("Goal Name", "label", "text", "", 'required maxlength="80"') +
+      '<label>Tracking Mode<select name="mode"><option value="count">Hitung jumlah kejadian</option><option value="check">Centang setiap hari</option></select></label>' +
+      ctl("Limit", "cap", "number", 1, 'required min="0"') +
+      spanSelect("week", Object.keys(spans)) +
+      '<button class="main">Add Goal</button></form></section>'
       : "";
   return (
     '<header class="heading tracker-heading"><button type="button" class="screen-back" data-tab="checkin">' +
@@ -1084,7 +1084,7 @@ export function tracker(s, k, compact = false) {
     "</header>" +
     strip(s) +
     '<div class="tracker-layout view-enter"><div class="stack tracker-form-column">' +
-    (k === "sleep" && s.day === s.today ? '<button type="button" class="glacier-btn" data-date="' + shift(s.today,-1) + '">Isi jam bangun pagi ini (malam sebelumnya)</button>' : "") +
+    (k === "sleep" && s.day === s.today ? '<button type="button" class="glacier-btn" data-date="' + shift(s.today, -1) + '">Isi jam bangun pagi ini (malam sebelumnya)</button>' : "") +
     (k === "sleep" ? sleepSessionForm(s, list) : list.map(h => habitCard(s, k, h)).join("")) +
     addFoodPanel +
     "</div>" +
@@ -1187,18 +1187,18 @@ export function group(rows, period, date, state) {
                 (live
                   ? " hari lengkap"
                   : " hari lengkap · " +
-                    r.met +
-                    " tercapai · " +
-                    r.missed +
-                    " terlewat · " +
-                    r.pending +
-                    " belum dinilai") +
+                  r.met +
+                  " tercapai · " +
+                  r.missed +
+                  " terlewat · " +
+                  r.pending +
+                  " belum dinilai") +
                 (r.average_minutes != null ? "<br>Rata-rata tidur · " + durationText(r.average_minutes) + " (" + r.nights + " malam)" : "") +
                 (r.incomplete_days?.length
                   ? "<br>Belum lengkap · " +
-                    r.incomplete_days
-                      .map((d) => fmt(d, { day: "numeric", month: "short" }))
-                      .join(", ")
+                  r.incomplete_days
+                    .map((d) => fmt(d, { day: "numeric", month: "short" }))
+                    .join(", ")
                   : "") +
                 '</small><div class="progress"><i style="--w:' +
                 (100 * r.filled) / (r.expected || 1) +
@@ -1220,13 +1220,13 @@ export function group(rows, period, date, state) {
             .join("") || '<p class="sub section">Belum ada refleksi yang dibagikan.</p>') +
           "</details>" +
           (period === "week" &&
-          m.id === state.me.id &&
-          weekEnd >= shift(state.today, -7)
+            m.id === state.me.id &&
+            weekEnd >= shift(state.today, -7)
             ? '<form class="form" data-form="weeklyReflection" data-day="' +
-              weekEnd +
-              '"><label>Weekly Reflection (opsional)<textarea name="note" required maxlength="500">' +
-              esc(m.reflections.find((r) => r.kind === "weekly")?.body) +
-              '</textarea></label><button class="glacier-btn">Save Reflection</button></form>'
+            weekEnd +
+            '"><label>Weekly Reflection (opsional)<textarea name="note" required maxlength="500">' +
+            esc(m.reflections.find((r) => r.kind === "weekly")?.body) +
+            '</textarea></label><button class="glacier-btn">Save Reflection</button></form>'
             : "") +
           "</section>"
         );
@@ -1251,17 +1251,17 @@ export function profile(s, standalone) {
     '<div class="controls"><button class="glacier-btn" data-tab="guide">App Guide</button><button class="ghost" data-go="logout">Sign Out</button></div></section>' +
     (!standalone
       ? '<section class="panel ice stack tilt-card"><h2>Install App</h2><p class="sub">Pasang ke layar utama HP kamu biar tiap hari tinggal tap sekali kayak aplikasi asli.</p><div class="controls">' +
-        (android ? ["Android", "iOS"] : ["iOS", "Android"])
-          .map(
-            (t) =>
-              '<button class="ghost" data-install="' +
-              t +
-              '">' +
-              t +
-              " Guide</button>",
-          )
-          .join("") +
-        '</div><p id="instructions" class="sub"></p><div class="meta-list"><div class="meta-row"><span>Akses offline</span><strong>Tampilan aplikasi tersimpan</strong></div><div class="meta-row"><span>Simpan catatan</span><strong>Perlu koneksi internet</strong></div></div></section>'
+      (android ? ["Android", "iOS"] : ["iOS", "Android"])
+        .map(
+          (t) =>
+            '<button class="ghost" data-install="' +
+            t +
+            '">' +
+            t +
+            " Guide</button>",
+        )
+        .join("") +
+      '</div><p id="instructions" class="sub"></p><div class="meta-list"><div class="meta-row"><span>Akses offline</span><strong>Tampilan aplikasi tersimpan</strong></div><div class="meta-row"><span>Simpan catatan</span><strong>Perlu koneksi internet</strong></div></div></section>'
       : '<section class="panel ice stack tilt-card"><h2>App Installed</h2><p class="sub">Mantap, BHAP sudah berjalan langsung dari layar utama perangkatmu.</p><div class="meta-list"><div class="meta-row"><span>Mode tampilan</span><strong>Standalone App</strong></div><div class="meta-row"><span>Zona waktu</span><strong>Asia/Jakarta (WIB)</strong></div></div></section>') +
     "</div>"
   );
