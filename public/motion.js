@@ -407,6 +407,34 @@ export function syncNavIndicator(navEl) {
 }
 
 /**
+ * Smooth spring-sliding liquid glass bubble indicator on the bottom dock.
+ */
+export function syncDockIndicator(dockEl) {
+  if (!dockEl) return;
+  let bubble = dockEl.querySelector(".dock-bubble");
+  if (!bubble) {
+    bubble = document.createElement("span");
+    bubble.className = "dock-bubble";
+    bubble.setAttribute("aria-hidden", "true");
+    dockEl.prepend(bubble);
+  }
+  const active = dockEl.querySelector("button[aria-current]:not(.dock-plus)");
+  if (!active) {
+    bubble.style.opacity = "0";
+    bubble.style.transform = "translate3d(0, 0, 0) scale(0.75)";
+    return;
+  }
+  const dockRect = dockEl.getBoundingClientRect();
+  const btnRect = active.getBoundingClientRect();
+  const left = btnRect.left - dockRect.left;
+  const top = btnRect.top - dockRect.top;
+  bubble.style.opacity = "1";
+  bubble.style.width = btnRect.width + "px";
+  bubble.style.height = btnRect.height + "px";
+  bubble.style.transform = `translate3d(${left}px, ${top}px, 0) scale(1)`;
+}
+
+/**
  * Subtle 3D perspective tilt + specular light sheen on interactive surfaces.
  */
 export function bindTilt(root) {

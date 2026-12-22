@@ -3,7 +3,7 @@ import {
   mountSceneForView,
   celebrate,
   animateNumbers,
-  syncNavIndicator,
+  syncDockIndicator,
   bindTilt,
   bindReveals,
   bindGuideHotspots,
@@ -16,6 +16,7 @@ import {
   dashboard,
   checkin,
   trackerKinds,
+  trackerTray,
   inbox,
   visibleNotices,
   tracker,
@@ -28,21 +29,27 @@ import {
 } from "./views.js";
 const app = document.querySelector("#app");
 const compactNav = matchMedia("(max-width: 1024px), (max-width: 1280px) and (pointer: coarse)");
-const destinations = {
-  dashboard: "Beranda",
-  checkin: "Catat",
-  group: "Bersama",
-  profile: "Profil",
-};
+let trayOpen = false;
 
-function bottomNavigation() {
-  const current = trackerKinds.includes(tab) ? "checkin" : tab === "guide" ? "profile" : tab;
-  return '<nav class="bottom-nav" aria-label="Navigasi aplikasi"><div>' +
-    Object.entries(destinations).map(([key, label]) =>
-      '<button type="button" data-tab="' + key + '"' +
-      (key === current ? ' aria-current="' + (tab === key ? "page" : "location") + '"' : "") +
-      '><span class="dock-icon">' + svg(key) + '</span>' + label + '</button>',
-    ).join("") + '</div></nav>';
+function bottomNavigation(s, unread) {
+  const inTracker = trackerKinds.includes(tab) || tab === "wake" || tab === "checkin";
+  const meInitial = esc((s.me.name || "U").slice(0, 1).toUpperCase());
+  return (
+    trackerTray(s, tab, trayOpen) +
+    '<nav class="ig-dock" aria-label="Main navigation">' +
+    '<button type="button" class="dock-btn' + (tab === "dashboard" ? " is-active" : "") + '" data-tab="dashboard" aria-label="Home" title="Home"' +
+    (tab === "dashboard" ? ' aria-current="page"' : "") + ">" + svg("dashboard") + "</button>" +
+    '<button type="button" class="dock-btn' + (tab === "group" ? " is-active" : "") + '" data-tab="group" aria-label="Together" title="Together"' +
+    (tab === "group" ? ' aria-current="page"' : "") + ">" + svg("group") + "</button>" +
+    '<button type="button" class="dock-btn dock-plus' + (inTracker ? " is-active" : "") + (trayOpen ? " is-open" : "") + '" data-tracker-drawer aria-label="Trackers" title="Trackers" aria-expanded="' + trayOpen + '"' +
+    (inTracker ? ' aria-current="location"' : "") + '><span class="dock-plus-ring">' + svg("plus") + "</span></button>" +
+    '<button type="button" class="dock-btn' + (tab === "inbox" ? " is-active" : "") + '" data-tab="inbox" aria-label="Notifications' + (unread > 0 ? ", " + unread + " unread" : "") + '" title="Notifications"' +
+    (tab === "inbox" ? ' aria-current="page"' : "") + ">" + svg("bell") +
+    (unread > 0 ? '<span class="dock-badge" aria-hidden="true">' + (unread > 9 ? "9+" : unread) + "</span>" : "") + "</button>" +
+    '<button type="button" class="dock-btn dock-avatar' + (tab === "profile" || tab === "guide" ? " is-active" : "") + '" data-tab="profile" aria-label="Profile" title="Profile"' +
+    (tab === "profile" || tab === "guide" ? ' aria-current="page"' : "") + '><span class="dock-avatar-circle">' + meInitial + "</span></button>" +
+    "</nav>"
+  );
 }
 let state,
   tab = "dashboard",
@@ -91,42 +98,50 @@ function render() {
     ),
   };
   const page = pages[tab]?.() ?? tracker(s, tab, compactNav.matches && !previousTracker?.open);
+  const backTarget = trackerKinds.includes(tab) || tab === "wake"
+    ? "dashboard"
+    : tab === "guide"
+      ? "profile"
+      : tab === "checkin"
+        ? "dashboard"
+        : null;
+  const headerTitle =
+    tab === "inbox"
+      ? "Notifications"
+      : tab === "checkin"
+        ? "Daily Check-in"
+        : tab === "group"
+          ? "Together"
+          : tab === "profile"
+            ? "Profile"
+            : tab === "guide"
+              ? "App Guide"
+              : labels[tab] || "BHAP";
   app.innerHTML =
-    '<header class="topbar"><div class="topbar-inner">' +
-    '<div class="topbar-brand">' +
-    brand +
-    "</div>" +
-    '<nav class="nav" id="main-nav" aria-label="Navigasi utama">' +
-    Object.entries(labels).filter(([kind]) => kind !== "wake")
-      .map(
-        ([k, l]) =>
-          '<button data-tab="' +
-          k +
-          '" class="' +
-          (k === tab ? "active" : "") +
-          '" ' +
-          (k === tab ? 'aria-current="page"' : "") +
-          ">" +
-          l +
-          "</button>",
-      )
-      .join("") +
-    "</nav>" +
+    '<header class="topbar' +
+    (backTarget ? " is-subscreen" : "") +
+    '"><div class="topbar-inner">' +
+    (backTarget
+      ? '<button type="button" class="topbar-back" data-tab="' +
+        backTarget +
+        '" aria-label="Back">' +
+        svg("back") +
+        "</button>" +
+        '<span class="topbar-mobile-title">' +
+        esc(headerTitle) +
+        "</span>"
+      : '<div class="topbar-brand">' +
+        brand +
+        '</div><span class="topbar-mobile-title">' +
+        (tab === "dashboard" ? "" : esc(headerTitle)) +
+        "</span>") +
     '<div class="topbar-actions">' +
-    '<button class="icon-btn ' +
-    (tab === "inbox" ? "active" : "") +
-    '" data-tab="inbox" ' +
-    (tab === "inbox" ? 'aria-current="page" ' : "") +
-    'aria-label="Notifikasi saya' +
-    (unread > 0 ? ", " + unread + " belum dibaca" : "") +
-    '">' +
-    svg("inbox") +
-    (unread > 0 ? '<span aria-hidden="true">' + unread + "</span>" : "") +
-    "</button>" +
-    '<button class="avatar ' +
-    (tab === "profile" ? "active" : "") +
-    '" aria-label="Profil" data-tab="profile">' +
-    esc(s.me.name.slice(0, 1)) +
+    '<button type="button" class="icon-btn header-pill' +
+    (tab === "guide" ? " active" : "") +
+    '" data-tab="guide" aria-label="App Guide" title="App Guide"' +
+    (tab === "guide" ? ' aria-current="page"' : "") +
+    ">" +
+    svg("guide") +
     "</button></div></div></header>" +
     '<div class="content" data-view="' + tab + '">' +
     (member && member !== s.me.id
@@ -138,10 +153,7 @@ function render() {
       : "") +
     page +
     "</div>" +
-    bottomNavigation();
-  const nav = app.querySelector(".nav"),
-    active = nav?.querySelector(".active");
-  if (active) nav.scrollLeft = active.offsetLeft - nav.offsetLeft - 24;
+    bottomNavigation(s, unread);
   const days = app.querySelector(".date-strip");
   const selectedDay = days?.querySelector(".active");
   if (selectedDay && days.scrollWidth > days.clientWidth) {
@@ -149,7 +161,8 @@ function render() {
     if (offset + selectedDay.offsetWidth > days.clientWidth)
       days.scrollLeft = offset + selectedDay.offsetWidth - days.clientWidth;
   }
-  requestAnimationFrame(() => syncNavIndicator(nav));
+  const dock = app.querySelector(".ig-dock");
+  requestAnimationFrame(() => syncDockIndicator(dock));
   mountSceneForView(app);
   animateNumbers(app);
   bindTilt(app);
@@ -238,6 +251,7 @@ async function selectTab(k) {
       day: reportDay,
     });
   }
+  trayOpen = false;
   tab = k;
   render();
   window.scrollTo(0, 0);
@@ -300,6 +314,16 @@ async function handleNoticeButton(button) {
 }
 
 app.addEventListener("click", async (e) => {
+  if (e.target.closest("[data-close-tray]")) {
+    trayOpen = false;
+    render();
+    return;
+  }
+  if (e.target.closest("[data-tracker-drawer]")) {
+    trayOpen = !trayOpen;
+    render();
+    return;
+  }
   const dateWrap = e.target.closest(".date-nav-trigger, .date-field-wrap");
   if (dateWrap) {
     const inp = dateWrap.querySelector('input[type="date"]');
@@ -578,7 +602,13 @@ app.addEventListener("input", (e) => {
     updateLiveMeter(e.target);
   }
 });
-window.addEventListener("resize", () => syncNavIndicator(app.querySelector(".nav")));
+window.addEventListener("resize", () => syncDockIndicator(app.querySelector(".ig-dock")));
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && trayOpen) {
+    trayOpen = false;
+    render();
+  }
+});
 window.addEventListener("appinstalled", () => {
   promptEvent = null;
   render();
