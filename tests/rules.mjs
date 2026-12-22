@@ -24,8 +24,10 @@ test("aturan pengisian, privasi, periode, serta laporan", async () => {
     assert.equal(legacy.notifications, undefined);
     assert.match(dashboard(legacy), /Tracker pribadi/);
     assert.match(inbox(legacy), /belum tersedia pada versi server/);
-    assert.match(tracker(legacy,"wake"), /Jam bangun aktual/);
+    assert.match(tracker(legacy,"sleep"), /migrasi 006/);
+    assert.doesNotMatch(tracker(legacy,"sleep"), /name="wake" type="time"/);
     await db.exec(await readFile("db/005_member_activity.sql", "utf8"));
+    await db.exec(await readFile("db/006_sleep_duration.sql", "utf8"));
     await db.exec(`create or replace function bhap.today() returns date language sql stable as $$select date '2026-03-08'$$;
  update bhap.members set joined='2026-01-01';
  update bhap.rules set effective='2026-01-05';
@@ -33,23 +35,37 @@ test("aturan pengisian, privasi, periode, serta laporan", async () => {
  update bhap.members set email='v@example.test',admin=true where id=1;`);
     const s = await action({ op: "state" }),
       h = (k) => s.habits.find((h) => h.kind === k).id;
+    const lastNight = {op:"state",day:"2026-03-07"};
+    const pairHtml=tracker(await action(lastNight),"sleep");
+    for (const field of ["sleep","wake"]) {
+      assert.doesNotMatch(pairHtml.match(new RegExp('<input name="'+field+'"[^>]+>'))[0], /disabled/);
+    }
+    assert.equal((pairHtml.match(/data-form="sleepSession"/g)||[]).length,1);
+    await action({op:"sleepSession",day:lastNight.day,sleep:{amount:1360,note:"Lelah"},wake:{amount:330,note:"Segar"}}, "v@example.test");
+    const reloaded=await action(lastNight,"v@example.test");
+    assert.equal(reloaded.sleepHistory[0].minutes,410);
+    assert.equal(reloaded.morning.reflection,"Segar");
+    assert.equal(reloaded.habits.find(h=>h.kind==="sleep").reflection,"Lelah");
     const log = s.notifications.find((item) => item.day === s.today);
     assert.match(log.detail, /Jam Bangun/);
     assert.equal(log.seen, false);
+    assert.match(inbox(s), new RegExp('data-read-notice="' + log.id + '"'));
+    assert.match(inbox(s), /aria-expanded="false"/);
+    assert.match(inbox(s, log.id), /aria-expanded="true"/);
+    assert.match(inbox(s, log.id), /Lihat tracker tanggal ini/);
     assert.match(inbox(s, log.id), /Hapus dari riwayat/);
     assert.match(dashboard(s), /Notifikasi saya/);
     for (const kind of ["wake", "sleep"])
-      assert.match(tracker(s, kind), /name="amount" type="time"/);
+      assert.match(tracker(s, kind), /name="wake" type="time"/);
     await assert.rejects(
       action({ op: "deleteNotice", id: log.id }, "v@example.test"),
       /tidak tersedia/,
     );
     await action({ op: "readNotice", id: log.id });
-    assert.equal(
-      (await action({ op: "state" })).notifications.find((x) => x.id === log.id)
-        .seen,
-      true,
-    );
+    const afterRead = await action({ op: "state" });
+    assert.equal(afterRead.notifications.find((x) => x.id === log.id).seen, true);
+    assert.doesNotMatch(inbox(afterRead, undefined, "unread"), new RegExp('data-open-notice="' + log.id + '"'));
+    assert.match(inbox(afterRead, log.id, "unread"), new RegExp('data-open-notice="' + log.id + '"'));
     await action({ op: "deleteNotice", id: log.id });
     assert.ok(
       !(await action({ op: "state" })).notifications.some(
@@ -108,6 +124,16 @@ test("aturan pengisian, privasi, periode, serta laporan", async () => {
       history.find((x) => x.kind === "wake" && x.day === "2026-03-04"),
       { kind: "wake", day: "2026-03-04", cap: 360, amount: 420 },
     );
+    // Monday 00:30 means Tuesday morning. Pair it with Tuesday's 06:00.
+    const nightState = await action({op:"state",day:"2026-03-02"});
+    assert.equal(nightState.morning.entry.amount,360);
+    assert.equal(nightState.sleepHistory[0].minutes,330);
+    assert.match(tracker(nightState,"sleep"),/5 jam 30 menit/);
+    assert.match(tracker(nightState,"sleep"),/data-form="sleepSession"/);
+    await action({op:"sleepSession",day:"2026-03-03",sleep:{amount:1380,note:""},wake:{amount:420,note:"Bangun sendiri"}});
+    await assert.rejects(action({op:"sleepSession",day:"2026-03-03",sleep:{amount:450,note:""},wake:{amount:420,note:""}}),/mendahului/);
+    assert.equal((await action({op:"state",day:"2026-03-03"})).sleepHistory[0].minutes,480);
+    assert.equal((await action({op:"state",day:"2026-03-04"})).sleepHistory[0].minutes,null);
     const weekly = { op: "group", span: "week", day: "2026-03-08" };
     await action({
       op: "weeklyReflection",
@@ -127,6 +153,7 @@ test("aturan pengisian, privasi, periode, serta laporan", async () => {
       /Riwayat notifikasi kosong/,
     );
     const peer = (await action(weekly, "v@example.test"))[3];
+    assert.equal(peer.items.find(x=>x.kind==="sleep").average_minutes,405);
     const morning = peer.items.find((x) => x.kind === "wake");
     assert.deepEqual([morning.met, morning.missed, morning.filled], [2, 1, 3]);
     assert.equal(morning.incomplete_days.length, 4);
@@ -151,7 +178,7 @@ test("aturan pengisian, privasi, periode, serta laporan", async () => {
       (
         await action({ op: "group", span: "week", day: "2026-03-02" })
       )[3].items.find((x) => x.kind === "sleep").met,
-      1,
+      2,
     );
     assert.equal(
       (await action({ op: "target", habit: h("quiet"), span: "day", cap: 70 }))

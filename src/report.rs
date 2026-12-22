@@ -6,6 +6,10 @@ fn items(v: &Value) -> &[Value] {
 fn field<'a>(v: &'a Value, k: &str) -> &'a str {
     v[k].as_str().unwrap_or("")
 }
+fn sleep_average(item: &Value) -> Option<String> {
+    let minutes = item["average_minutes"].as_u64()?;
+    Some(format!("Rata-rata tidur {} jam {} menit ({} malam)", minutes / 60, minutes % 60, item["nights"]))
+}
 pub fn description(v: &Value) -> String {
     let mut out = format!(
         "Halo {},\n\nRekap {} sampai {} (WIB).\n",
@@ -24,6 +28,7 @@ pub fn description(v: &Value) -> String {
             r["missed"],
             r["pending"]
         );
+        if let Some(duration) = sleep_average(r) { let _ = writeln!(out, "  {duration}."); }
         if let Some(days) = r["incomplete_days"].as_array() {
             let dates = days.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", ");
             let _ = writeln!(out, "  Belum lengkap pada {dates}.");
@@ -106,6 +111,7 @@ pub fn pdf(v: &Value) -> Vec<u8> {
                     r["met"], r["missed"], r["pending"]
                 ),
             );
+            if let Some(duration) = sleep_average(r) { stream += &caption(42, y-49, 10, &duration); }
         }
         let id = objects.len() + 1;
         pages.push(format!("{id} 0 R"));
@@ -143,6 +149,13 @@ pub fn pdf(v: &Value) -> Vec<u8> {
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn sleep_duration_appears_in_both_reports() {
+        let v = json!({"items":[{"label":"Jam Tidur","average_minutes":405,"nights":2}]});
+        assert!(description(&v).contains("6 jam 45 menit (2 malam)"));
+        assert!(String::from_utf8(pdf(&v)).unwrap().contains("6 jam 45 menit"));
+    }
+
     #[test]
     fn paginated_pdf_keeps_xref_offsets_and_weekly_detail() {
         let row = json!({"label":"Sambal","filled":7,"expected":7,"met":1,"missed":0,"pending":0});

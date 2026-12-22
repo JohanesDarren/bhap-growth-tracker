@@ -2,13 +2,14 @@ export const labels = {
   dashboard: "Dashboard",
   social: "Sosmed",
   quiet: "Saat Teduh",
-  sleep: "Jam Tidur",
+  sleep: "Tidur & Bangun",
   wake: "Jam Bangun",
   food: "Pola Makan",
   attach: "Attach",
   group: "Progres Bersama",
   guide: "Panduan",
 };
+export const trackerKinds = ["social", "quiet", "sleep", "food", "attach"];
 
 const paths = {
   brand:
@@ -20,6 +21,14 @@ const paths = {
   food: "M5 3v6q0 4 3 4t3-4V3 M8 3v19 M19 22V3q-6 6-4 10h4",
   attach: "M3 12l5-6 5 1 4-1 5 6-7 8-4-1-8-7 M8 6l-5 6 M14 8l-4 4 2 2 4-3 4 4",
   inbox: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M22 6l-10 7L2 6",
+  bell: "M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9 M10 21h4",
+  check: "m5 12 4 4L19 6",
+  trash: "M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7",
+  dashboard: "m3 10 9-7 9 7v10H3z M9 20v-6h6v6",
+  checkin: "M13 20H5V4h14v8 M8 8h8 M8 12h4 M14 17l2 2 5-5",
+  group: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M22 21v-2a4 4 0 0 0-3-4 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M17 3a4 4 0 0 1 0 8",
+  profile: "M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2 M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
+  back: "m14 6-6 6 6 6",
   calendar:
     "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M16 2v4 M8 2v4 M3 10h18",
 };
@@ -107,7 +116,7 @@ function dateNav(s) {
   const next = shift(s.day, 1);
   const isToday = s.day === s.today;
   return (
-    '<div class="controls" style="flex-wrap:nowrap">' +
+    '<div class="controls date-controls">' +
     '<div class="date-nav">' +
     '<button type="button" class="date-nav-step" data-date="' +
     prev +
@@ -372,7 +381,7 @@ function weekChartPanel(s) {
           '</small><span class="chart-track"><i class="chart-fill" style="--h:' +
           percent +
           '%"></i></span>' +
-          fmt(d.date, { weekday: "narrow" }) +
+          fmt(d.date, { weekday: "short" }) +
           "</button>"
         );
       })
@@ -381,72 +390,108 @@ function weekChartPanel(s) {
   );
 }
 
-export function inbox(s, opened) {
-  if (!Array.isArray(s.notifications))
+const noticeIcons = { reminder: "bell", week: "calendar", month: "inbox" };
+
+function noticeLink(n) {
+  if (n.kind === "reminder")
+    return '<button class="glacier-btn" data-reminder="' + n.day + '">Lihat tracker tanggal ini</button>';
+  if (n.kind === "month")
+    return '<button class="glacier-btn" data-pdf="' + n.day + '">Unduh PDF</button>';
+  return '<button class="glacier-btn" data-recap="' + n.day + '">Lihat rekap minggu ini</button>';
+}
+
+function noticeRow(n, expanded) {
+  const title = noticeTitles[n.kind];
+  const date = fmt(n.day, { day: "numeric", month: "short", year: "numeric" });
+  const context = esc(title + ", " + date);
+  const detailId = "notice-detail-" + n.id;
+  const detail = n.detail?.split("\n").filter((line) => line.trim()) ?? [];
+  return `
+    <li class="inbox-row${n.seen ? "" : " is-unread"}">
+      <div class="inbox-row-main">
+        <span class="inbox-kind inbox-kind-${n.kind}">${svg(noticeIcons[n.kind])}</span>
+        <div class="inbox-summary">
+          <h2>${title}</h2>
+          ${expanded || !detail.length ? "" : `<p class="inbox-preview">${esc(detail.join(" · "))}</p>`}
+          <div class="inbox-meta">
+            <time datetime="${n.day}">${date}</time>
+            ${n.seen ? "" : '<span class="inbox-unread">Belum dibaca</span>'}
+          </div>
+        </div>
+        <div class="inbox-actions">
+          ${n.seen ? "" : `<button type="button" class="inbox-action" data-read-notice="${n.id}" aria-label="Tandai sudah dibaca: ${context}">
+            ${svg("check")}<span>Tandai dibaca</span>
+          </button>`}
+          <button type="button" class="inbox-action inbox-delete" data-remove-notice="${n.id}" aria-label="Hapus dari riwayat: ${context}">
+            ${svg("trash")}<span>Hapus</span>
+          </button>
+          <button type="button" class="inbox-detail-toggle" data-open-notice="${n.id}" aria-expanded="${expanded}" aria-controls="${detailId}"
+            aria-label="${expanded ? "Tutup detail" : "Baca detail"}: ${context}">
+            ${expanded ? "Tutup detail" : "Baca detail"}
+          </button>
+        </div>
+      </div>
+      <div class="inbox-detail" id="${detailId}" ${expanded ? "" : "hidden"}>
+        ${expanded ? `<ul class="inbox-detail-lines">${detail.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>${noticeLink(n)}` : ""}
+      </div>
+    </li>`;
+}
+
+export const visibleNotices = (list, filter, opened) =>
+  filter === "unread" ? list.filter((n) => !n.seen || n.id === opened) : list;
+
+export function inbox(s, opened, filter = "all") {
+  const list = s.notifications;
+  if (!Array.isArray(list))
     return (
-      '<header class="heading"><div><h1>Notifikasi saya</h1></div></header>' +
+      '<header class="heading"><div><h1 tabindex="-1">Notifikasi saya</h1></div></header>' +
       '<section class="panel"><p>Riwayat notifikasi belum tersedia pada versi server ini.</p></section>'
     );
-  const list = s.notifications;
-  const active = list.find((n) => n.id === opened) || list[0];
-  return (
-    '<header class="heading"><div><h1>Notifikasi saya</h1><p class="sub">' +
-    list.filter((n) => !n.seen).length +
-    " belum dibaca · " +
-    list.length +
-    " total pesan</p></div></header>" +
-    (list.length
-      ? '<div class="inbox-layout view-enter"><section class="panel inbox-list-panel">' +
-        list
-          .map((n, i) => {
-            const isSel = active && n.id === active.id;
-            return (
-              '<button class="inbox-item ' +
-              (n.seen ? "" : "unread") +
-              (isSel ? " active" : "") +
-              '" style="--i:' + i + '" data-open-notice="' +
-              n.id +
-              '"><small>' +
-              fmt(n.day, { day: "numeric", month: "short", year: "numeric" }) +
-              " · " +
-              (n.seen ? "Dibaca" : "Belum dibaca") +
-              "</small><strong>" +
-              noticeTitles[n.kind] +
-              "</strong></button>"
-            );
-          })
-          .join("") +
-        '</section><section class="panel stack tilt-card">' +
-        (active
-          ? '<div><small>' +
-            fmt(active.day, { day: "numeric", month: "long", year: "numeric" }) +
-            " · " +
-            (active.kind === "reminder"
-              ? "Belum lengkap saat pengingat dibuat"
-              : "Kelengkapan saat laporan diterbitkan") +
-            '</small><h2 style="margin-top:4px;font-size:1.25rem">' +
-            noticeTitles[active.kind] +
-            '</h2></div><p class="notice-body">' +
-            esc(active.detail) +
-            '</p><div class="controls">' +
-            (active.kind === "reminder"
-              ? '<button class="main" data-reminder="' +
-                active.day +
-                '">Lihat tracker tanggal ini</button>'
-              : active.kind === "month"
-                ? '<button class="main" data-pdf="' +
-                  active.day +
-                  '">Unduh PDF</button>'
-                : '<button class="main" data-recap="' +
-                  active.day +
-                  '">Lihat rekap minggu ini</button>') +
-            '<button class="ghost" data-remove-notice="' +
-            active.id +
-            '">Hapus dari riwayat</button></div>'
-          : '<div class="inbox-empty">Pilih pesan di sebelah kiri untuk membaca detailnya.</div>') +
-        "</section></div>"
-      : '<div class="profile-layout view-enter"><section class="panel stack tilt-card"><h2>Riwayat notifikasi kosong</h2><p class="sub">Pengingat pengisian harian, rekap mingguan setiap Minggu, dan laporan bulanan akan muncul otomatis di sini.</p><div><button class="glacier-btn" data-tab="dashboard">Kembali ke dashboard</button></div></section><section class="panel ice stack tilt-card"><h2>Jadwal otomatis</h2><div class="meta-list"><div class="meta-row"><span>Pengingat harian</span><strong>23.00 WIB</strong></div><div class="meta-row"><span>Rekap mingguan</span><strong>Setiap Minggu</strong></div><div class="meta-row"><span>Laporan PDF bulanan</span><strong>Tanggal 8 bulan berikutnya</strong></div></div></section></div>')
-  );
+  const unread = list.filter((n) => !n.seen).length;
+  const shown = visibleNotices(list, filter, opened);
+  return `
+    <header class="heading">
+      <div>
+        <h1 tabindex="-1">Notifikasi saya</h1>
+        <p class="sub">${unread} belum dibaca · ${list.length} total pesan</p>
+      </div>
+    </header>
+    <section class="panel inbox-panel" aria-label="Riwayat notifikasi">
+      <div class="inbox-toolbar" role="group" aria-label="Filter notifikasi">
+        <button type="button" data-notice-filter="all" aria-pressed="${filter === "all"}">Semua</button>
+        <button type="button" data-notice-filter="unread" aria-pressed="${filter === "unread"}">Belum dibaca</button>
+      </div>
+      ${shown.length
+        ? `<ul class="inbox-list">${shown.map((n) => noticeRow(n, n.id === opened)).join("")}</ul>`
+        : `<div class="inbox-empty"><h2>${filter === "unread" ? "Tidak ada notifikasi yang belum dibaca" : "Riwayat notifikasi kosong"}</h2></div>`}
+    </section>`;
+}
+
+function trackerRows(active, day, selected) {
+  return trackerKinds.map((k, i) => {
+    const list = active.filter((h) => h.kind === k || (k === "sleep" && h.kind === "wake"));
+    const done = list.filter(complete).length;
+    const allDone = list.length > 0 && done === list.length;
+    return `
+      <button class="ledger-row" style="--i:${i}" data-tab="${k}"${k === selected ? ' aria-current="page"' : ""}>
+        ${icon(k)}
+        <span class="ledger-main"><span class="ledger-title">${labels[k]}</span>
+          <span class="ledger-sub">${list.length
+            ? list.map((h) => esc(list.length > 1 ? h.label + " · " : "") + esc(dailyResult(h, day))).join("<br>")
+            : "Belum ada target aktif"}</span>
+        </span>
+        <span class="ledger-right"><span class="state-text${allDone ? "" : " is-pending"}">
+          ${list.length ? allDone ? "Lengkap" : done + "/" + list.length : "Atur"}
+        </span><span class="row-arrow" aria-hidden="true">›</span></span>
+      </button>`;
+  }).join("");
+}
+
+export function checkin(s) {
+  return '<header class="screen-heading"><h1>Catat</h1></header>' +
+    dateNav(s) +
+    '<div class="panel checkin-list"><div class="ledger">' +
+    trackerRows(s.habits.filter((h) => h.rule), s.day) + '</div></div>';
 }
 
 export function dashboard(s) {
@@ -463,7 +508,9 @@ export function dashboard(s) {
 
   const kpis =
     '<div class="kpi-strip view-enter">' +
-    '<div class="kpi-cell is-primary tilt-card"><div class="kpi-top"><div><div class="kpi-label">Catatan hari ini</div><div class="kpi-value"><span data-count-to="' +
+    '<div class="kpi-cell is-primary tilt-card"><div class="kpi-top"><div><div class="kpi-label">' +
+    (s.day === s.today ? "Catatan hari ini" : "Catatan tanggal ini") +
+    '</div><div class="kpi-value"><span data-count-to="' +
     done +
     '">' + done + "</span> / " + active.length +
     "</div></div>" +
@@ -472,7 +519,8 @@ export function dashboard(s) {
     (remaining === 0 && active.length
       ? "Semua lengkap"
       : remaining + " menunggu diisi") +
-    "</div></div>" +
+    '</div><progress class="daily-progress" aria-label="Kelengkapan catatan" value="' +
+    done + '" max="' + Math.max(1, active.length) + '"></progress></div>' +
     '<div class="kpi-cell is-glacier tilt-card"><div class="kpi-label">Ritme pekan ini</div><div class="kpi-value"><span data-count-to="' +
     weekFilled +
     '">' + weekFilled + "</span> / " + weekExpected +
@@ -491,41 +539,6 @@ export function dashboard(s) {
     "</div></div>" +
     "</div>";
 
-  const trackerRows = ["social", "quiet", "sleep", "wake", "food", "attach"]
-    .map((k, i) => {
-      const list = active.filter((h) => h.kind === k);
-      const countDone = list.filter(complete).length;
-      const allDone = list.length > 0 && countDone === list.length;
-      return (
-        '<button class="ledger-row" style="--i:' + i + '" data-tab="' +
-        k +
-        '">' +
-        icon(k) +
-        '<div class="ledger-main"><span class="ledger-title">' +
-        labels[k] +
-        '</span><span class="ledger-sub">' +
-        (list.length
-          ? list
-              .map(
-                (h) =>
-                  esc(list.length > 1 ? h.label + " · " : "") +
-                  esc(dailyResult(h, s.day)),
-              )
-              .join("<br>")
-          : "Belum ada target aktif") +
-        '</span></div><div class="ledger-right"><span class="state-text ' +
-        (allDone ? "" : "is-pending") +
-        '">' +
-        (list.length
-          ? allDone
-            ? "Lengkap"
-            : countDone + "/" + list.length
-          : "Atur") +
-        '</span><span class="row-arrow" aria-hidden="true">→</span></div></button>'
-      );
-    })
-    .join("");
-
   return (
     '<section class="hero view-enter" data-crystal-slot><div class="hero-copy"><div class="hero-kicker">' +
     fmt(s.day) +
@@ -543,12 +556,12 @@ export function dashboard(s) {
     dateNav(s) +
     "</div></section>" +
     kpis +
-    '<div class="layout view-enter"><section class="panel"><div class="panel-head"><h2>Tracker pribadi</h2><small>' +
+    '<div class="layout dashboard-layout view-enter"><section class="panel"><div class="panel-head"><h2>Tracker pribadi</h2><small>' +
     fmt(s.day, { day: "numeric", month: "long" }) +
     "</small></div>" +
     strip(s) +
     '<div class="ledger">' +
-    trackerRows +
+    trackerRows(active, s.day) +
     '</div></section><aside class="stack">' +
     weekChartPanel(s) +
     '<section class="panel"><h2>Pengingat</h2>' +
@@ -569,9 +582,9 @@ export function dashboard(s) {
         "</div>"
       : '<p class="sub" style="margin-top:8px">Catatan hari sebelumnya sudah lengkap.</p>') +
     "</section>" +
-    '<section class="panel burgundy-panel tilt-card"><h2>Progres bersama</h2><p style="margin-top:6px">Pantau kelengkapan dan refleksi ketujuh anggota minggu ini.</p><button class="glacier-btn wide" style="margin-top:14px" data-tab="group">Buka progres bersama</button></section>' +
+    '<section class="panel burgundy-panel tilt-card dashboard-shortcut"><h2>Progres bersama</h2><p style="margin-top:6px">Pantau kelengkapan dan refleksi ketujuh anggota minggu ini.</p><button class="glacier-btn wide" style="margin-top:14px" data-tab="group">Buka progres bersama</button></section>' +
     (s.me.name === s.person
-      ? '<section class="panel"><h2>Notifikasi saya</h2><p class="sub" style="margin-top:6px">' +
+      ? '<section class="panel dashboard-shortcut"><h2>Notifikasi saya</h2><p class="sub" style="margin-top:6px">' +
         (Array.isArray(s.notifications)
           ? unreadCount + " belum dibaca"
           : "Riwayat belum tersedia pada versi server ini.") +
@@ -658,50 +671,17 @@ function targetForm(h) {
   );
 }
 
-function clockHistoryPanel(s, kind) {
-  const days = Array.isArray(s.clockHistory)
-    ? s.clockHistory.filter((row) => row.kind === kind)
-    : [];
-  return (
-    '<section class="panel tilt-card"><div class="panel-head"><h2>Riwayat tujuh hari</h2><small>' +
-    days.filter((r) => r.amount != null).length +
-    " / " +
-    days.length +
-    " terisi</small></div>" +
-    (days.length
-      ? days
-          .map((row) => {
-            const status = clockStatus({
-              kind,
-              mode: "clock",
-              rule: { cap: row.cap },
-              entry: row.amount == null ? null : { amount: row.amount },
-            });
-            return (
-              '<button class="history-day ' +
-              (row.day === s.day ? "is-current" : "") +
-              '" type="button" data-date="' +
-              row.day +
-              '"><span>' +
-              fmt(row.day, {
-                weekday: "short",
-                day: "numeric",
-                month: "short",
-              }) +
-              "</span><span><strong>" +
-              (row.amount == null ? "Belum diisi" : clock(row.amount)) +
-              "</strong><small>" +
-              (row.cap == null
-                ? "Patokan belum diatur"
-                : "Patokan " + clock(row.cap)) +
-              (status ? " · " + status : "") +
-              "</small></span></button>"
-            );
-          })
-          .join("")
-      : '<p class="sub">Belum ada tanggal aktif pada periode ini.</p>') +
-    "</section>"
-  );
+function durationText(minutes) {
+  return Math.floor(minutes / 60) + " jam " + minutes % 60 + " menit";
+}
+function sleepHistoryPanel(s) {
+  const days = s.sleepHistory || [];
+  return '<section class="panel tilt-card"><div class="panel-head"><h2>Durasi tidur</h2><small>Tujuh malam</small></div>' +
+    (days.map(row => '<button class="history-day" type="button" data-date="' + row.day + '"><span>' +
+      fmt(row.day,{weekday:"short",day:"numeric",month:"short"}) + '</span><span><strong>' +
+      (row.minutes != null ? durationText(row.minutes) : row.bedtime != null && row.waking != null ? "Periksa urutan jam" : "Menunggu pasangan jam") +
+      '</strong><small>' + (row.bedtime == null ? "—" : clock(row.bedtime)) + ' → ' + (row.waking == null ? "—" : clock(row.waking)) +
+      '</small></span></button>').join("") || '<p class="sub">Belum ada durasi pada periode ini.</p>') + '</section>';
 }
 
 function trackerContextAside(s, k, list) {
@@ -714,7 +694,7 @@ function trackerContextAside(s, k, list) {
     quiet:
       "Angka 0 tetap tercatat sebagai sudah diisi. Catatan dianggap lengkap setelah durasi dan refleksi tersimpan.",
     sleep:
-      "Patokan pergantian malam adalah pukul 18.00. Jam sebelum 18.00 (misalnya 00.30) dibaca sebagai hari kalender berikutnya untuk malam yang dipilih.",
+      "Pilih tanggal malam tidur. Jam bangun dipasangkan dengan pagi berikutnya. Patokan pergantian malam adalah pukul 18.00. Jam sebelum 18.00 (misalnya 00.30) dibaca sebagai hari kalender berikutnya untuk malam yang dipilih.",
     wake:
       "Catat jam bangun aktual pada tanggal Anda bangun. Tepat pada patokan tetap dihitung sesuai patokan.",
     food:
@@ -724,8 +704,8 @@ function trackerContextAside(s, k, list) {
   };
   const deadline = shift(s.day, 7);
   return (
-    '<aside class="stack">' +
-    (k === "sleep" || k === "wake" ? clockHistoryPanel(s, k) : "") +
+    '<aside class="stack tracker-context">' +
+    (k === "sleep" || k === "wake" ? sleepHistoryPanel(s) : "") +
     '<section class="panel tilt-card"><div class="panel-head"><h2>Ringkasan target</h2>' +
     progressRing(doneCount, activeCount, false) +
     '</div><div class="meta-list">' +
@@ -754,7 +734,7 @@ function trackerContextAside(s, k, list) {
 
 function habitCard(s, k, h) {
   const e = h.entry || {};
-  const editable = h.rule && (s.me.admin || s.day >= shift(s.today, -7));
+  const editable = h.rule && s.day <= s.today && (s.me.admin || s.day >= shift(s.today, -7));
   const cap = activeCap(h, s.day);
   const status = clockStatus(h);
   let field = "";
@@ -813,7 +793,7 @@ function habitCard(s, k, h) {
     '<section class="panel stack" data-goal-cap="' + (cap ?? "") + '" data-goal-kind="' + k + '"><div class="split"><div class="row">' +
     icon(k) +
     "<div><h3>" +
-    esc(h.label) +
+    esc(h.label) + (h.mode === "clock" ? " · " + fmt(s.day,{weekday:"short",day:"numeric",month:"short"}) : "") +
     "</h3><small>" +
     esc(ruleText(h, s.day)) +
     "</small></div></div>" +
@@ -832,7 +812,7 @@ function habitCard(s, k, h) {
         "</span></p>"
       : "") +
     (editable
-      ? '<form class="form" data-form="entry" data-id="' +
+      ? '<form class="form" data-form="entry" data-day="' + s.day + '" data-id="' +
         h.id +
         '">' +
         field +
@@ -849,7 +829,7 @@ function habitCard(s, k, h) {
         ? '<p class="sub">Isian tersimpan · <strong>' +
           esc(h.mode === "clock" ? clock(e.amount) : e.amount) +
           "</strong></p>"
-        : '<small>Pengisian untuk tanggal ini belum tersedia.</small>') +
+        : s.day > s.today && k === "wake" ? field.replace("required", "disabled") + '<small>Pengisian dibuka pada tanggal bangun.</small>' : '<small>Pengisian untuk tanggal ini belum tersedia.</small>') +
     (h.next
       ? "<small>Target berikutnya mulai " + fmt(h.next.effective) + "</small>"
       : "") +
@@ -858,8 +838,53 @@ function habitCard(s, k, h) {
   );
 }
 
-export function tracker(s, k) {
+function sleepSessionForm(s, list) {
+  if (!s.morning) {
+    const currentLocation = globalThis.location;
+    const localPreview = currentLocation?.port === "4173" &&
+      ["localhost", "127.0.0.1"].includes(currentLocation.hostname);
+    return '<section class="panel stack"><h2>Jam bangun</h2>' +
+      (localPreview
+        ? '<p>Untuk mengisi kedua jam sekaligus, gunakan pratinjau lokal terbaru. Data uji di sana tersimpan terpisah di browser ini.</p><a class="glacier-btn" href="http://127.0.0.1:4317/">Buka formulir tidur dan bangun</a>'
+        : '<p>Pengisian jam bangun memerlukan pembaruan database oleh pengelola (migrasi 006).</p>') +
+      '</section>' + list.map(h => habitCard(s, "sleep", h)).join("");
+  }
+  const clocks = ["sleep", "wake"].map(kind => {
+    const habit = list.find(h => h.kind === kind);
+    const day = kind === "wake" ? shift(s.day, 1) : s.day;
+    const enabled = habit?.rule && day <= s.today &&
+      (s.me.admin || day >= shift(s.today, -7));
+    const title = kind === "wake" ? "Jam bangun" : "Jam tidur";
+    const time = habit?.entry?.amount;
+    const note = habit?.reflection ?? habit?.entry?.note;
+    return {
+      enabled,
+      clock: '<section class="stack" data-clock-field="' + kind + '"><div class="row">' +
+        icon(kind) + '<div><h3>' + title + '</h3><small>' + fmt(day) + ' · WIB</small></div></div>' +
+        clockDial(kind, time ?? null, habit?.rule?.cap ?? null) +
+        ctl(title, kind, "time", time == null ? "" : clock(time), enabled ? "" : "disabled") +
+        (day > s.today ? '<small>Isi setelah bangun pada ' + fmt(day) + '.</small>' : '') + '</section>',
+      note: '<label>Catatan ' + title.toLowerCase() + '<textarea name="' + kind + 'Note" maxlength="500" ' +
+        (enabled ? "" : "disabled") + '>' + esc(note) + '</textarea></label>',
+    };
+  });
+  const minutes = s.sleepHistory?.[0]?.minutes;
+  return '<form class="panel form stack" data-form="sleepSession"><h2>Catatan satu malam</h2>' +
+    '<div class="sleep-pair">' + clocks.map(c => c.clock).join("") + '</div>' +
+    '<div class="meta-row"><strong>Durasi tidur</strong><output data-duration aria-live="polite">' +
+    (minutes == null ? 'Menunggu pasangan jam' : durationText(minutes)) + '</output></div>' +
+    '<div class="sleep-pair">' + clocks.map(c => c.note).join("") + '</div>' +
+    '<small>Catatan tidur dan bangun dapat dibaca anggota BHAP di Progres Bersama.</small>' +
+    '<button class="main wide" type="submit" ' + (clocks.some(c => c.enabled) ? '' : 'disabled') +
+    '>Simpan catatan tidur dan bangun</button></form>' +
+    '<section class="panel stack">' + list.map(h => '<div><h3>' + esc(h.label) + '</h3>' +
+      targetForm(h) + '</div>').join("") + '</section>';
+}
+
+export function tracker(s, k, compact = false) {
+  if (k === "wake") k = "sleep";
   const list = s.habits.filter((h) => h.kind === k);
+  if (k === "sleep" && s.morning) list.push(s.morning);
   const addFoodPanel =
     k === "food"
       ? '<section class="panel stack"><h2>Tambah jenis pola makan</h2><p class="sub">Buat target baru berbasis hitungan kejadian per periode atau centang harian.</p><form class="form" data-form="add">' +
@@ -870,7 +895,8 @@ export function tracker(s, k) {
         '<button class="main">Tambah target</button></form></section>'
       : "";
   return (
-    '<header class="heading"><div><h1>' +
+    '<header class="heading tracker-heading"><button type="button" class="screen-back" data-tab="checkin">' +
+    svg("back") + 'Semua tracker</button><div><h1>' +
     labels[k] +
     '</h1><p class="sub">' +
     fmt(s.day) +
@@ -878,11 +904,15 @@ export function tracker(s, k) {
     dateNav(s) +
     "</header>" +
     strip(s) +
-    '<div class="tracker-layout view-enter"><div class="stack">' +
-    list.map((h) => habitCard(s, k, h)).join("") +
+    '<div class="tracker-layout view-enter"><nav class="panel tracker-rail" aria-label="Pilih tracker"><div class="ledger">' +
+    trackerRows(s.habits.filter((h) => h.rule), s.day, k) +
+    '</div></nav><div class="stack tracker-form-column">' +
+    (k === "sleep" && s.day === s.today ? '<button type="button" class="glacier-btn" data-date="' + shift(s.today,-1) + '">Isi jam bangun pagi ini · malam sebelumnya</button>' : "") +
+    (k === "sleep" ? sleepSessionForm(s, list) : list.map(h => habitCard(s, k, h)).join("")) +
     addFoodPanel +
     "</div>" +
-    trackerContextAside(s, k, list) +
+    '<details class="tracker-disclosure" ' + (compact ? "" : "open") +
+    '><summary>Riwayat dan aturan</summary>' + trackerContextAside(s, k, list) + '</details>' +
     "</div>"
   );
 }
@@ -986,6 +1016,7 @@ export function group(rows, period, date, state) {
                     " terlewat · " +
                     r.pending +
                     " belum dinilai") +
+                (r.average_minutes != null ? "<br>Rata-rata tidur · " + durationText(r.average_minutes) + " (" + r.nights + " malam)" : "") +
                 (r.incomplete_days?.length
                   ? "<br>Belum lengkap · " +
                     r.incomplete_days
@@ -1040,7 +1071,7 @@ export function profile(s, standalone) {
     '<div class="meta-list"><div class="meta-row"><span>Email terdaftar</span><strong>' +
     esc(s.me.email) +
     '</strong></div><div class="meta-row"><span>Zona waktu laporan</span><strong>Asia/Jakarta (WIB)</strong></div></div>' +
-    '<div><button class="ghost" data-go="logout">Keluar dari akun</button></div></section>' +
+    '<div class="controls"><button class="glacier-btn" data-tab="guide">Panduan BHAP</button><button class="ghost" data-go="logout">Keluar dari akun</button></div></section>' +
     (!standalone
       ? '<section class="panel ice stack tilt-card"><h2>Pasang BHAP di perangkat</h2><p class="sub">Tambahkan ke layar utama agar mudah dibuka setiap hari seperti aplikasi bawaan.</p><div class="controls">' +
         (android ? ["Android", "iOS"] : ["iOS", "Android"])
@@ -1061,7 +1092,8 @@ export function profile(s, standalone) {
 
 export function guide() {
   return (
-    '<header class="heading"><div><h1>Panduan penggunaan</h1><p class="sub">Arahkan kursor atau ketuk nomor penanda untuk menyorot bagian antarmuka terkait.</p></div></header>' +
+    '<header class="heading"><button type="button" class="screen-back" data-tab="profile">' +
+    svg("back") + 'Profil</button><div><h1>Panduan penggunaan</h1><p class="sub">Ketuk nomor penanda untuk menyorot bagian antarmuka terkait.</p></div></header>' +
     '<section class="guide-spread reveal">' +
     '<div class="guide-shot tilt-card"><div class="mock-window"><div class="mock-bar"><span>Saat Teduh</span><span>Sen, 21 Des 2026</span></div><div class="mock-body">' +
     '<div class="mock-field is-highlight" data-pin="1"><div><small>Durasi (menit)</small><br><strong>25</strong></div><span class="callout-pin">1</span></div>' +

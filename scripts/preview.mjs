@@ -9,10 +9,12 @@ for (const f of [
   "002_actions",
   "004_reflections_wake",
   "005_member_activity",
+  "006_sleep_duration",
 ])
   await db.exec(await readFile("db/" + f + ".sql", "utf8"));
 await db.exec(
-  "update bhap.members set email='anggota'||id||'@example.test',admin=(id=4)",
+  `update bhap.members set email='anggota'||id||'@example.test',admin=(id=4),joined=bhap.today()-7;
+   update bhap.rules set effective=effective-7;`,
 );
 const port = Number(process.env.PORT || 3000);
 const host = process.env.HOST || "0.0.0.0";
