@@ -640,7 +640,7 @@ let activeCarouselStop = null;
 let heroCarouselIndex = 0;
 
 /**
- * Auto-swiping Teams/Gallery depth deck for the Dashboard hero.
+ * Auto-swiping elongated Teams/Gallery spotlight ribbon for the Dashboard hero.
  * Strictly non-interactive: no pointer, drag, swipe, click, or wheel listeners.
  */
 export function bindHeroCarousel(root) {
@@ -658,12 +658,15 @@ export function bindHeroCarousel(root) {
 
   const applyPositions = () => {
     const slots = [
-      { offset: -2, cls: "is-prev-2" },
-      { offset: -1, cls: "is-prev" },
+      { offset: -4, cls: "is-exit-left" },
+      { offset: -3, cls: "is-edge-left" },
+      { offset: -2, cls: "is-far-left" },
+      { offset: -1, cls: "is-near-left" },
       { offset: 0, cls: "is-active" },
-      { offset: 1, cls: "is-next" },
-      { offset: 2, cls: "is-next-2" },
-      { offset: 3, cls: "is-exit-right" },
+      { offset: 1, cls: "is-near-right" },
+      { offset: 2, cls: "is-far-right" },
+      { offset: 3, cls: "is-edge-right" },
+      { offset: 4, cls: "is-enter-right" },
     ];
     const map = new Map();
     for (const s of slots) {
@@ -674,8 +677,8 @@ export function bindHeroCarousel(root) {
       const nextCls = map.get(i) || "is-hidden";
       el.className = "hero-slide " + nextCls;
     }
-    // Preload upcoming slides silently ahead of transition
-    for (let step = 1; step <= 4; step++) {
+    // Preload upcoming slides silently ahead of entering the ribbon
+    for (let step = 1; step <= 6; step++) {
       const img = slides[(heroCarouselIndex + step) % total]?.querySelector("img");
       if (img && img.loading === "lazy") img.loading = "eager";
     }
@@ -687,8 +690,9 @@ export function bindHeroCarousel(root) {
   const id = setInterval(() => {
     heroCarouselIndex = (heroCarouselIndex + 1) % total;
     applyPositions();
-  }, 2900);
+  }, 2700);
 
   activeCarouselStop = () => clearInterval(id);
 }
+
 

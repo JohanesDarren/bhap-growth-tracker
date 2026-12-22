@@ -685,14 +685,14 @@ function heroCarousel() {
     '<div class="hero-carousel" data-hero-carousel>' +
     heroPhotos
       .map((src, i) => {
-        const loading = i < 6 || i >= heroPhotos.length - 3 ? "eager" : "lazy";
+        const loading = i < 9 || i >= heroPhotos.length - 5 ? "eager" : "lazy";
         return (
           '<figure class="hero-slide" data-slide="' +
           i +
           '">' +
           '<img src="' +
           src +
-          '" alt="" width="120" height="150" decoding="async" draggable="false" loading="' +
+          '" alt="" width="200" height="172" decoding="async" draggable="false" loading="' +
           loading +
           '">' +
           "</figure>"
