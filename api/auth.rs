@@ -101,6 +101,7 @@ async fn authenticate(mut req: Request) -> Result<Response<Value>, Error> {
     }
     let upstream = auth::upstream(&cookie_header, endpoint, verifier, data.as_ref()).await?;
     let status = upstream.status();
+    let provider_url = upstream.url().clone();
     let cookies = upstream
         .headers()
         .get_all("set-cookie")
@@ -119,7 +120,24 @@ async fn authenticate(mut req: Request) -> Result<Response<Value>, Error> {
         json!({"error":error})
     } else {
         match action {
-            "google" => json!({"url":value["url"]}),
+            "google" => {
+                let destination = value["url"]
+                    .as_str()
+                    .and_then(|value| Url::parse(value).ok());
+                let Some(destination) = destination.filter(|url| {
+                    url.username().is_empty()
+                        && url.password().is_none()
+                        && (url.origin().ascii_serialization() == "https://accounts.google.com"
+                            || (url.origin() == provider_url.origin()
+                                && url.path() == format!("{}/init", provider_url.path())))
+                }) else {
+                    return Ok(reply(
+                        502,
+                        json!({"error":"Tautan login Google tidak valid."}),
+                    ));
+                };
+                json!({"url":destination.as_str()})
+            }
             "session" => json!({"authenticated":auth::verified_email(&value).is_some()}),
             _ => json!({}),
         }

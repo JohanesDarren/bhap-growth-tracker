@@ -22,7 +22,7 @@ export async function google() {
   const { url } = await request("google", {});
   if (!url) throw Error("Tautan login Google tidak tersedia.");
   const destination = new URL(url);
-  if (destination.origin !== "https://accounts.google.com") {
+  if (destination.protocol !== "https:") {
     throw Error("Tautan login Google tidak valid.");
   }
   location.assign(destination.href);
