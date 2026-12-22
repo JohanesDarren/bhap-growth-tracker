@@ -7,6 +7,7 @@ import {
   bindTilt,
   bindReveals,
   bindGuideHotspots,
+  bindLoginCrew,
 } from "./motion.js";
 import {
   labels,
@@ -80,6 +81,7 @@ function render() {
   if (!state) {
     app.innerHTML = login(signup);
     mountSceneForView(app);
+    bindLoginCrew(app);
     return;
   }
   const s = state;

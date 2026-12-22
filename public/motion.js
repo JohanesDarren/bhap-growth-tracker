@@ -526,3 +526,112 @@ export function mountSceneForView(app) {
     scale: isLogin ? 0.34 : 0.42,
   });
 }
+
+let activeCrewStop = null;
+
+/**
+ * Interactive controller for the animated BHAP login mascot crew:
+ * - Eyes smoothly follow pointer cursor across the screen
+ * - Crew ducks & closes eyes playfully while typing password
+ * - Crew perks up and peeks toward the form when typing email
+ * - Clicking any mascot triggers a joyful spring jump, mini confetti burst & speech bubble
+ */
+export function bindLoginCrew(root) {
+  if (activeCrewStop) {
+    activeCrewStop();
+    activeCrewStop = null;
+  }
+  const stage = root?.querySelector?.(".crew-stage");
+  if (!stage) return;
+  const pupils = Array.from(stage.querySelectorAll(".m-pupil"));
+  const mascots = Array.from(stage.querySelectorAll(".mascot"));
+  const bubble = stage.querySelector(".crew-bubble");
+  const emailInput = root.querySelector('input[type="email"]');
+  const passInput = root.querySelector('input[type="password"]');
+  let bubbleTimer = 0;
+
+  const movePupilsTo = (clientX, clientY) => {
+    if (reduced() || stage.classList.contains("is-shy")) return;
+    pupils.forEach((p) => {
+      const r = p.getBoundingClientRect();
+      if (!r.width) return;
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const angle = Math.atan2(clientY - cy, clientX - cx);
+      const dist = Math.min(2.6, Math.hypot(clientX - cx, clientY - cy) / 55);
+      const dx = Math.cos(angle) * dist;
+      const dy = Math.sin(angle) * dist;
+      p.style.transform = `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px)`;
+    });
+  };
+
+  const onPointerMove = (e) => movePupilsTo(e.clientX, e.clientY);
+  const onPointerLeave = () => {
+    pupils.forEach((p) => {
+      p.style.transform = "";
+    });
+  };
+
+  const onPassFocus = () => {
+    stage.classList.add("is-shy");
+    stage.classList.remove("is-peek");
+    pupils.forEach((p) => (p.style.transform = "translate(0px, 1.5px)"));
+  };
+  const onPassBlur = () => stage.classList.remove("is-shy");
+
+  const onEmailFocus = () => {
+    stage.classList.remove("is-shy");
+    stage.classList.add("is-peek");
+    if (emailInput) {
+      const r = emailInput.getBoundingClientRect();
+      movePupilsTo(r.left + 40, r.top + r.height / 2);
+    }
+  };
+  const onEmailBlur = () => {
+    stage.classList.remove("is-peek");
+    onPointerLeave();
+  };
+
+  const cleanups = [];
+  mascots.forEach((btn) => {
+    const onClick = () => {
+      btn.classList.remove("is-excited");
+      void btn.offsetWidth;
+      btn.classList.add("is-excited");
+      celebrate(btn);
+      if (bubble && btn.dataset.say) {
+        bubble.textContent = btn.dataset.say;
+        bubble.hidden = false;
+        bubble.classList.remove("is-pop");
+        void bubble.offsetWidth;
+        bubble.classList.add("is-pop");
+        clearTimeout(bubbleTimer);
+        bubbleTimer = setTimeout(() => {
+          bubble.classList.remove("is-pop");
+          bubble.hidden = true;
+        }, 2800);
+      }
+      setTimeout(() => btn.classList.remove("is-excited"), 650);
+    };
+    btn.addEventListener("click", onClick);
+    cleanups.push(() => btn.removeEventListener("click", onClick));
+  });
+
+  window.addEventListener("pointermove", onPointerMove, { passive: true });
+  document.addEventListener("pointerleave", onPointerLeave, { passive: true });
+  passInput?.addEventListener("focus", onPassFocus);
+  passInput?.addEventListener("blur", onPassBlur);
+  emailInput?.addEventListener("focus", onEmailFocus);
+  emailInput?.addEventListener("blur", onEmailBlur);
+
+  activeCrewStop = () => {
+    clearTimeout(bubbleTimer);
+    window.removeEventListener("pointermove", onPointerMove);
+    document.removeEventListener("pointerleave", onPointerLeave);
+    passInput?.removeEventListener("focus", onPassFocus);
+    passInput?.removeEventListener("blur", onPassBlur);
+    emailInput?.removeEventListener("focus", onEmailFocus);
+    emailInput?.removeEventListener("blur", onEmailBlur);
+    cleanups.forEach((fn) => fn());
+  };
+}

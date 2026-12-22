@@ -220,17 +220,162 @@ function clockDial(kind, actualMin, capMin) {
   );
 }
 
-export function login(signup) {
+function mascotEyePair(cx1, cx2, cy, r = 5.2) {
   return (
-    '<div class="login"><div class="login-ambient" aria-hidden="true"></div>' +
-    '<div class="login-grid"><section class="cover" data-crystal-slot>' +
-    brand +
-    '<div class="cover-body"><h1>Grow<br><em>together.</em></h1><p>Ruang santai buat refleksi harian dan jaga konsistensi bareng tujuh sahabat dalam Kristus.</p><small class="cover-hint">Geser atau ketuk kristal 3D untuk memutarnya.</small></div></section>' +
-    '<section class="login-form"><h2>' +
+    '<g class="m-eyes">' +
+    '<circle cx="' + cx1 + '" cy="' + cy + '" r="' + r + '" fill="#fff"/>' +
+    '<circle cx="' + cx2 + '" cy="' + cy + '" r="' + r + '" fill="#fff"/>' +
+    '<g class="m-pupil">' +
+    '<circle cx="' + cx1 + '" cy="' + cy + '" r="' + (r * 0.56).toFixed(1) + '" fill="#261221"/>' +
+    '<circle cx="' + (cx1 + 1.2) + '" cy="' + (cy - 1.2) + '" r="' + (r * 0.22).toFixed(1) + '" fill="#fff"/>' +
+    '<circle cx="' + cx2 + '" cy="' + cy + '" r="' + (r * 0.56).toFixed(1) + '" fill="#261221"/>' +
+    '<circle cx="' + (cx2 + 1.2) + '" cy="' + (cy - 1.2) + '" r="' + (r * 0.22).toFixed(1) + '" fill="#fff"/>' +
+    "</g>" +
+    '<g class="m-lids" aria-hidden="true">' +
+    '<path d="M' + (cx1 - r + 0.5) + " " + cy + " q" + (r - 0.5) + " 4.2 " + (r * 2 - 1) + ' 0" fill="none" stroke="#261221" stroke-width="2.1" stroke-linecap="round"/>' +
+    '<path d="M' + (cx2 - r + 0.5) + " " + cy + " q" + (r - 0.5) + " 4.2 " + (r * 2 - 1) + ' 0" fill="none" stroke="#261221" stroke-width="2.1" stroke-linecap="round"/>' +
+    "</g></g>"
+  );
+}
+
+function loginMascotCrew() {
+  return (
+    '<div class="crew-stage" aria-hidden="true">' +
+    // Continuous ambient floating ornaments & orbits
+    '<span class="stage-orb orb-1"></span>' +
+    '<span class="stage-orb orb-2"></span>' +
+    '<span class="stage-ring ring-a"></span>' +
+    '<span class="stage-ring ring-b"></span>' +
+    '<span class="crew-zzz z1">z</span><span class="crew-zzz z2">Z</span><span class="crew-zzz z3">z</span>' +
+    '<svg class="stage-sparkle sp-1" viewBox="0 0 24 24"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"/></svg>' +
+    '<svg class="stage-sparkle sp-2" viewBox="0 0 24 24"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"/></svg>' +
+    '<svg class="stage-sparkle sp-3" viewBox="0 0 24 24"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"/></svg>' +
+    '<svg class="stage-sparkle sp-4" viewBox="0 0 24 24"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"/></svg>' +
+    '<span class="float-dot d1"></span><span class="float-dot d2"></span><span class="float-dot d3"></span><span class="float-dot d4"></span>' +
+    // Speech bubble shown playfully when user taps a mascot
+    '<div class="crew-bubble" role="status" aria-live="polite" hidden></div>' +
+    // 1. Tempo — Social Media buddy (Glacier Squircle w/ glasses & orbiting ring)
+    '<button type="button" class="mascot m-tempo" data-say="Yuk batasi scroll hari ini!" tabindex="-1" aria-label="Tempo">' +
+    '<svg viewBox="0 0 110 120">' +
+    '<ellipse class="m-shadow" cx="55" cy="112" rx="28" ry="6"/>' +
+    '<g class="m-body">' +
+    '<ellipse class="m-orbit" cx="55" cy="24" rx="28" ry="6" fill="none" stroke="#c8e1ed" stroke-width="2" stroke-dasharray="6 4"/>' +
+    '<rect x="20" y="34" width="70" height="66" rx="26" fill="#4e8faf"/>' +
+    '<rect x="24" y="38" width="62" height="58" rx="22" fill="#63a4c3"/>' +
+    '<path d="M30 48c8-7 22-8 34-4" stroke="rgba(255,255,255,0.45)" stroke-width="3.5" stroke-linecap="round" fill="none"/>' +
+    '<g class="m-arm-wave"><path d="M88 68c10-6 15-16 11-24" stroke="#4e8faf" stroke-width="11" stroke-linecap="round" fill="none"/><circle cx="99" cy="44" r="6" fill="#c8e1ed"/></g>' +
+    '<circle cx="22" cy="70" r="6" fill="#3a7a99"/>' +
+    '<rect x="33" y="57" width="18" height="14" rx="6" fill="none" stroke="#1e4458" stroke-width="2.5"/>' +
+    '<rect x="59" y="57" width="18" height="14" rx="6" fill="none" stroke="#1e4458" stroke-width="2.5"/>' +
+    '<line x1="51" y1="64" x2="59" y2="64" stroke="#1e4458" stroke-width="2.5"/>' +
+    mascotEyePair(42, 68, 64, 4.6) +
+    '<path d="M48 79q7 6 14 0" fill="none" stroke="#1e4458" stroke-width="2.6" stroke-linecap="round"/>' +
+    '<rect x="34" y="96" width="14" height="10" rx="5" fill="#1e526c"/>' +
+    '<rect x="62" y="96" width="14" height="10" rx="5" fill="#1e526c"/>' +
+    "</g></svg></button>" +
+    // 2. Dozzy — Sleep & Wake buddy (Burgundy dome w/ nightcap)
+    '<button type="button" class="mascot m-dozzy" data-say="Tidur tepat waktu biar segar!" tabindex="-1" aria-label="Dozzy">' +
+    '<svg viewBox="0 0 116 128">' +
+    '<ellipse class="m-shadow" cx="56" cy="120" rx="30" ry="6"/>' +
+    '<g class="m-body">' +
+    '<path d="M36 42 Q56 6 92 22 Q74 36 74 48 Z" fill="#8b2847"/>' +
+    '<circle class="m-pom" cx="94" cy="23" r="7.5" fill="#c8e1ed"/>' +
+    '<rect x="20" y="42" width="72" height="68" rx="34" fill="#6b1a34"/>' +
+    '<path d="M28 56c8-10 22-14 36-10" stroke="rgba(255,205,220,0.34)" stroke-width="4" stroke-linecap="round" fill="none"/>' +
+    '<path d="M18 48q38-12 76 0" stroke="#f0d5dd" stroke-width="9" stroke-linecap="round" fill="none"/>' +
+    '<circle cx="33" cy="83" r="5" fill="rgba(244,168,190,0.45)"/>' +
+    '<circle cx="79" cy="83" r="5" fill="rgba(244,168,190,0.45)"/>' +
+    mascotEyePair(44, 68, 72, 5.2) +
+    '<path d="M51 85q5 4 10 0" fill="none" stroke="#ffdce6" stroke-width="2.4" stroke-linecap="round"/>' +
+    '<circle cx="19" cy="84" r="7" fill="#521227"/>' +
+    '<circle cx="93" cy="84" r="7" fill="#521227"/>' +
+    '<rect x="36" y="106" width="14" height="9" rx="4.5" fill="#430e20"/>' +
+    '<rect x="62" y="106" width="14" height="9" rx="4.5" fill="#430e20"/>' +
+    "</g></svg></button>" +
+    // 3. Mochi — Eating Pattern buddy (Warm Berry-Rose bean w/ sprout leaf)
+    '<button type="button" class="mascot m-mochi" data-say="Jaga pola makan pelan-pelan~" tabindex="-1" aria-label="Mochi">' +
+    '<svg viewBox="0 0 100 112">' +
+    '<ellipse class="m-shadow" cx="50" cy="105" rx="25" ry="5.5"/>' +
+    '<g class="m-body">' +
+    '<g class="m-sprout"><path d="M50 32q0-14 14-18-2 15-14 18Z" fill="#7fc8b8"/><path d="M50 32q-2-11-12-13 2 11 12 13Z" fill="#c8e1ed"/><line x1="50" y1="36" x2="50" y2="27" stroke="#e9f6f8" stroke-width="2.6" stroke-linecap="round"/></g>' +
+    '<ellipse cx="50" cy="68" rx="34" ry="30" fill="#a84364"/>' +
+    '<ellipse cx="50" cy="66" rx="30" ry="26" fill="#be5577"/>' +
+    '<path d="M30 50c7-6 18-7 27-4" stroke="rgba(255,235,241,0.45)" stroke-width="3.2" stroke-linecap="round" fill="none"/>' +
+    '<circle cx="29" cy="72" r="5" fill="rgba(255,198,214,0.6)"/>' +
+    '<circle cx="71" cy="72" r="5" fill="rgba(255,198,214,0.6)"/>' +
+    mascotEyePair(39, 61, 64, 4.9) +
+    '<path d="M44 74q6 7 12 0" fill="#430e20" stroke="#430e20" stroke-width="1.5" stroke-linejoin="round"/>' +
+    '<ellipse cx="36" cy="96" rx="7" ry="5" fill="#7e2846"/>' +
+    '<ellipse cx="64" cy="96" rx="7" ry="5" fill="#7e2846"/>' +
+    "</g></svg></button>" +
+    // 4. Spark — Center Hero / Attach buddy (Luminous Ice-Ivory pill w/ burgundy bow & waving arm)
+    '<button type="button" class="mascot m-spark" data-say="Shalom! Bertumbuh bareng yuk!" tabindex="-1" aria-label="Spark">' +
+    '<svg viewBox="0 0 124 134">' +
+    '<ellipse class="m-shadow" cx="62" cy="126" rx="32" ry="6.5"/>' +
+    '<g class="m-body">' +
+    '<circle cx="62" cy="22" r="8" fill="#6b1a34"/>' +
+    '<path d="M62 22c-10-12-20-6-16 4s16-4 16-4zm0 0c10-12 20-6 16 4s-16-4-16-4z" fill="#8b2847"/>' +
+    '<circle cx="62" cy="22" r="4" fill="#f3cad6"/>' +
+    '<path d="M24 68c0-24 16-40 38-40s38 16 38 40v12c0 20-16 34-38 34s-38-14-38-34z" fill="#eaf5fa"/>' +
+    '<path d="M28 66c0-21 15-35 34-35s34 14 34 35v10c0 17-14 30-34 30s-34-13-34-30z" fill="#ffffff"/>' +
+    '<g class="m-arm-left"><path d="M26 78c-10-4-17-12-16-22" stroke="#d9eaf3" stroke-width="11" stroke-linecap="round" fill="none"/><circle cx="11" cy="54" r="6" fill="#f3cad6"/></g>' +
+    '<g class="m-arm-wave"><path d="M98 76c10-6 16-16 14-27" stroke="#d9eaf3" stroke-width="11" stroke-linecap="round" fill="none"/><circle cx="112" cy="49" r="6" fill="#6b1a34"/></g>' +
+    '<circle cx="38" cy="76" r="5.5" fill="rgba(168,67,100,0.3)"/>' +
+    '<circle cx="86" cy="76" r="5.5" fill="rgba(168,67,100,0.3)"/>' +
+    mascotEyePair(48, 76, 66, 5.8) +
+    '<path d="M55 80q7 8 14 0" fill="none" stroke="#6b1a34" stroke-width="2.8" stroke-linecap="round"/>' +
+    '<path d="M58 95l4 4 4-4c3-3-1-7-4-4-3-3-7 1-4 4z" fill="#6b1a34"/>' +
+    '<rect x="40" y="110" width="15" height="10" rx="5" fill="#4e8faf"/>' +
+    '<rect x="69" y="110" width="15" height="10" rx="5" fill="#4e8faf"/>' +
+    "</g></svg></button>" +
+    // 5. Nova — Quiet Time buddy (Glacier-Teal pillow buddy holding open book)
+    '<button type="button" class="mascot m-nova" data-say="Waktunya saat teduh sejenak~" tabindex="-1" aria-label="Nova">' +
+    '<svg viewBox="0 0 108 118">' +
+    '<ellipse class="m-shadow" cx="54" cy="110" rx="26" ry="5.5"/>' +
+    '<g class="m-body">' +
+    '<rect x="20" y="28" width="68" height="68" rx="28" fill="#1e526c"/>' +
+    '<rect x="24" y="32" width="60" height="60" rx="24" fill="#2c6f8f"/>' +
+    '<path d="M32 42c8-6 18-7 28-4" stroke="rgba(200,225,237,0.4)" stroke-width="3.2" stroke-linecap="round" fill="none"/>' +
+    '<circle cx="33" cy="68" r="4.8" fill="rgba(200,225,237,0.35)"/>' +
+    '<circle cx="75" cy="68" r="4.8" fill="rgba(200,225,237,0.35)"/>' +
+    mascotEyePair(43, 65, 58, 5) +
+    '<path d="M48 70q6 4.5 12 0" fill="none" stroke="#e4f3f9" stroke-width="2.4" stroke-linecap="round"/>' +
+    // Tiny open book prop
+    '<g class="m-book">' +
+    '<path d="M30 82q12-4 24 2v16q-12-6-24-2z" fill="#f8f1f3" stroke="#6b1a34" stroke-width="2"/>' +
+    '<path d="M78 82q-12-4-24 2v16q12-6 24-2z" fill="#ffffff" stroke="#6b1a34" stroke-width="2"/>' +
+    '<line x1="54" y1="84" x2="54" y2="100" stroke="#6b1a34" stroke-width="2"/>' +
+    "</g>" +
+    '<rect x="34" y="94" width="13" height="9" rx="4.5" fill="#163c4f"/>' +
+    '<rect x="61" y="94" width="13" height="9" rx="4.5" fill="#163c4f"/>' +
+    "</g></svg></button>" +
+    "</div>"
+  );
+}
+
+export function login(signup) {
+  const googleLogo =
+    '<svg class="google-logo" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/>' +
+    '<path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.8-2.1-6.8-5H1.2v3.1A12 12 0 0 0 12 24z"/>' +
+    '<path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.2a12 12 0 0 0 0 10.8l4-3.1z"/>' +
+    '<path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.2 6.6l4 3.1c1-2.9 3.6-4.9 6.8-4.9z"/>' +
+    "</svg>";
+  return (
+    '<div class="login">' +
+    '<div class="login-grid"><section class="cover">' +
+    '<div class="cover-top">' + brand + "</div>" +
+    loginMascotCrew() +
+    '<div class="cover-body"><h1>Grow <em>together.</em></h1><p class="cover-desc">Refleksi harian bareng tujuh sahabat.</p></div></section>' +
+    '<section class="login-form"><div class="login-form-inner"><h2>' +
     (signup ? "Create Account" : "Welcome Back") +
-    '</h2><p class="sub">Catat langkah kecil setiap hari dan saling menguatkan lewat progres bareng.</p>' +
-    '<button class="ghost wide" data-go="google">Continue with Google</button>' +
-    '<div class="divider">atau masuk pakai email</div>' +
+    '</h2><p class="sub">' +
+    (signup ? "Daftar untuk mulai mencatat." : "Masuk untuk melanjutkan.") +
+    "</p>" +
+    '<button class="ghost wide google-btn" data-go="google">' +
+    googleLogo +
+    "<span>Continue with Google</span></button>" +
+    '<div class="divider">atau</div>' +
     '<form class="form" data-form="login">' +
     ctl("Email", "email", "email", "", 'required autocomplete="email"') +
     ctl(
@@ -246,8 +391,8 @@ export function login(signup) {
     (signup ? "Sign Up" : "Sign In") +
     "</button></form>" +
     '<button class="text login-switch" data-go="signup">' +
-    (signup ? "Sudah punya akun? Masuk di sini" : "Belum punya akun? Daftar dulu") +
-    "</button></section></div></div>"
+    (signup ? "Sudah punya akun? Sign In" : "Belum punya akun? Sign Up") +
+    "</button></div></section></div></div>"
   );
 }
 
