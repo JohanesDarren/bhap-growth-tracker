@@ -5,13 +5,11 @@
   "headers": [
     {
       "source": "/api/(.*)",
-      "rewrites": [{ "source": "/admin", "destination": "/admin.html" }],
-  "headers": [{ "key": "Cache-Control", "value": "private, no-store" }]
+      "headers": [{ "key": "Cache-Control", "value": "private, no-store" }]
     },
     {
       "source": "/sw.js",
-      "rewrites": [{ "source": "/admin", "destination": "/admin.html" }],
-  "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     }
   ]
 }
